@@ -1260,6 +1260,13 @@ details.sec[open]{padding-bottom:10px}
         <button class="fx" data-act="p"><b>¶</b>新段落</button>
         <button class="fx" data-act="center"><b>≡</b>整段居中</button>
       </div>
+      <div class="grid g4" style="margin-top:6px">
+        <button class="fx" data-act="div1"><b>✦</b>星点</button>
+        <button class="fx" data-act="div2"><b>❖</b>花体</button>
+        <button class="fx" data-act="div3"><b>—</b>双横线</button>
+        <button class="fx" data-act="div4"><b>·</b>点阵</button>
+      </div>
+      <div class="hint">四种分隔符，切换场次、分段用；都是纯字符，AO3 上不会掉样式。</div>
     </details>
 
     <details class="sec">
@@ -1331,6 +1338,7 @@ details.sec[open]{padding-bottom:10px}
         <button class="fx" data-skin="chat"><b>▭</b>聊天气泡</button>
         <button class="fx" data-skin="crt"><b>▤</b>终端屏幕</button>
         <button class="fx" data-skin="stamp"><b>印</b>红章</button>
+        <button class="fx" data-act="floor"><b>＋</b>论坛楼层</button>
       </div>
       <div class="hint">浮窗在编辑器里是常显的（方便改字），到 AO3 上才变成悬停/点击展开；复古信封点开是整张信纸。</div>
     </details>
@@ -1776,7 +1784,8 @@ var SKIN_SLOT = {
   madness:'.madness', retromail:'.letter-paper'
 };
 var SKIN_TPL = {
-  chat:function(s){ return '<div class="sk-chat"><span class="sk-msg left">' + s + '</span></div>'; },
+  chat:function(s){ return '<div class="sk-chat"><div class="sk-row right"><span class="sk-who">发信人</span>' +
+    '<span class="sk-msg right">' + s + '</span></div></div>'; },
   letter:function(s){
     return '<p>桌上压着一封信。</p><p><span class="lt-wrap"><a class="lt" href="#l1" name="l1">〔拆开〕</a>' +
       '<span class="lt-card"><span class="lt-to">给 ——：</span>' + s +
@@ -1813,7 +1822,8 @@ function applySkinSel(id){
 
 /* 文章模板：选中句子就把它放进模板正文位 */
 var TPL_SEL = {
-  chat:function(s){ return '<div class="sk-chat"><span class="sk-msg left">' + s + '</span></div>'; },
+  chat:function(s){ return '<div class="sk-chat"><div class="sk-row right"><span class="sk-who">发信人</span>' +
+    '<span class="sk-msg right">' + s + '</span></div></div>'; },
   letter:function(s){
     return '<p align="right">2026 年 12 月 10 日</p><p>亲爱的 ——</p><p>' + s + '</p><p align="right">你的 ——</p>';
   },
@@ -1830,8 +1840,22 @@ function applyTplSel(k){
 }
 
 /* 颜色 */
-function applyColor(color, isBg){
+var lastSel = null;
+document.addEventListener('selectionchange', function(){
+  var sel = window.getSelection();
+  if(sel && sel.rangeCount){
+    var rr = sel.getRangeAt(0);
+    if(editor.contains(rr.commonAncestorContainer)) lastSel = rr.cloneRange();
+  }
+});
+function liveRange(){
   var r = getRange();
+  if(r) return r;
+  if(lastSel && editor.contains(lastSel.commonAncestorContainer)) return lastSel;
+  return null;
+}
+function applyColor(color, isBg){
+  var r = liveRange();
   if(!r){ toast('先把光标放进正文'); return; }
   if(r.collapsed){ toast('先选中一段文字'); return; }
   var span = document.createElement('span');
@@ -2044,9 +2068,11 @@ var SKIN_DEF = {
     '<p><span class="sk-neon">霓虹在雨里化开了</span>，招牌只剩一个字的轮廓。</p>' },
 
   chat: { tip: '已插入对话气泡', html:
-    '<div class="sk-chat"><span class="sk-msg left">你到家了吗</span>' +
-    '<span class="sk-msg right">刚到，伞还在滴水</span>' +
-    '<span class="sk-msg left">那就好。</span></div>' },
+    '<div class="sk-chat">' +
+    '<div class="sk-row left"><span class="sk-who">收信人</span><span class="sk-msg left">你到家了吗？</span></div>' +
+    '<div class="sk-row right"><span class="sk-who">发信人</span><span class="sk-msg right">刚到，伞还在滴水。</span></div>' +
+    '<div class="sk-row left"><span class="sk-who">收信人</span><span class="sk-msg left">那就好。</span></div>' +
+    '</div>' },
 
   typing: { tip: '已插入，空格和换行都会保留', html:
     '<div class="sk-type">19:40 灯塔值班记录\n　　第 7 天　无异常\n　　潮位：1.2m ▍</div>' },
@@ -2165,6 +2191,50 @@ function inlineSpoiler(){
   toast('黑条做好了，点一下才显形');
 }
 
+/* 论坛帖：在「加载更多」之前追加一层 */
+function addForumFloor(){
+  var node = null;
+  var r = (typeof getRange === 'function') ? getRange() : null;
+  if(r){
+    node = r.startContainer;
+    if(node.nodeType === 3) node = node.parentNode;
+    node = node.closest ? node.closest('.fp-note') : null;
+  }
+  if(!node){
+    var all = editor.querySelectorAll('.fp-note');
+    if(all.length) node = all[all.length - 1];
+  }
+  if(!node){ toast('先在正文里插入一个论坛帖'); return; }
+  var replies = node.querySelector('.fp-replies');
+  if(!replies){ replies = document.createElement('span'); replies.className = 'fp-replies'; node.appendChild(replies); }
+
+  var num = 0;
+  replies.querySelectorAll('.fp-reply').forEach(function(x){
+    if(!/加载更多/.test(x.textContent)) num++;
+  });
+  num = num + 1;
+  var el = document.createElement('span');
+  el.className = 'fp-reply';
+  el.innerHTML = '<span class="fp-reply-head"><span class="fp-reply-user">' + num + '楼 · 读者</span>' +
+    '<span class="fp-reply-time">03:2' + (num % 10) + 'am</span></span>' +
+    '<span class="fp-reply-text">这一层写点什么。</span>';
+
+  var more = null;
+  replies.querySelectorAll('.fp-reply').forEach(function(x){
+    if(!more && /加载更多/.test(x.textContent)) more = x;
+  });
+  if(more) replies.insertBefore(el, more); else replies.appendChild(el);
+
+  save();
+  toast('已加 ' + num + ' 楼');
+  el.scrollIntoView({ block:'nearest' });
+  var t = el.querySelector('.fp-reply-text');
+  if(t){
+    var rg = document.createRange(); rg.selectNodeContents(t);
+    var sel = window.getSelection(); sel.removeAllRanges(); sel.addRange(rg);
+  }
+}
+
 function insertSkin(id){
   if(id === 'inlinespoiler'){ inlineSpoiler(); return; }
   var d = SKIN_DEF[id];
@@ -2217,9 +2287,11 @@ function wrapQuote(){
 var TPL = {
   chat:
     '<p align="center"><small>16:00</small></p>' +
-    '<p><b>A</b><br>生日快乐，我的医生。</p>' +
-    '<p><b>A</b><br>我想你了。</p>' +
-    '<p align="right"><b>B</b><br>我知道。</p>',
+    '<div class="sk-chat">' +
+    '<div class="sk-row left"><span class="sk-who">收信人 · A</span><span class="sk-msg left">生日快乐，我的医生。</span></div>' +
+    '<div class="sk-row left"><span class="sk-who">收信人 · A</span><span class="sk-msg left">我想你了。</span></div>' +
+    '<div class="sk-row right"><span class="sk-who">发信人 · B</span><span class="sk-msg right">我知道。</span></div>' +
+    '</div>',
   letter:
     '<p align="right">2026 年 12 月 10 日</p>' +
     '<p>亲爱的 ——</p>' +
@@ -2390,6 +2462,9 @@ var SKIN_FX = `
 #workskin .sk-type{display:inline-block;font-family:"Courier New",Consolas,monospace;letter-spacing:.04em;white-space:pre-wrap;padding-right:2px}
 /* ---- 聊天气泡 ---- */
 #workskin .sk-chat{display:block;margin:1.2em 0;font-size:.95em}
+#workskin .sk-row{display:block;margin:.55em 0}
+#workskin .sk-row.right{text-align:right}
+#workskin .sk-who{display:block;font-size:.72em;color:#8a93a3;letter-spacing:.04em;margin:0 4px .15em}
 #workskin .sk-msg{display:block;max-width:74%;width:fit-content;margin:.45em 0;padding:.55em .85em;border-radius:14px;line-height:1.6}
 #workskin .sk-msg.left{background:#eef1f6;color:#23272f;border-bottom-left-radius:4px}
 #workskin .sk-msg.right{background:#dbeafe;color:#12325e;border-bottom-right-radius:4px;margin-left:auto}
@@ -2532,15 +2607,26 @@ var SKIN_CSS = '#workskin .c-ink{color:#15171b}\n' +
 
 /* 编辑器内预览：同一份声明换作用域；浮窗在编辑时改成常显，方便改字 */
 (function(){
+  var colorWin = '';
+  CPAL.forEach(function(p){
+    colorWin += '#editor .c-' + p[0] + ',#editor .c-' + p[0] + ' *{color:' + p[1] + '!important}\n';
+  });
   var st = document.createElement('style');
   st.id = 'skinPreview';
-  st.textContent = SKIN_CSS.replace(/#workskin /g, '#editor ') + '\n' +
+  st.textContent = colorWin + SKIN_CSS.replace(/#workskin /g, '#editor ') + '\n' +
     /* 浮窗在编辑器里常显：包一层 inline-block，让「点击处 + 卡片」作为整体排在正文里 */
     '#editor .fp-wrap,#editor .lt-wrap{display:inline-block;vertical-align:top;max-width:100%;position:relative}\n' +
     '#editor .fp-note,#editor .lt-card{display:block;position:relative;left:auto;bottom:auto;margin:.6em 0 0;' +
     'margin-left:0;height:auto;max-height:22em;overflow:auto;box-shadow:none;border-style:dashed;font-size:.86em;z-index:auto}\n' +
     '#editor .madness,#editor .mad-stack{margin:1em 0}\n' +
     /* 复古信封：编辑时信纸直接摊开 */
+    /* 信笺：编辑台里信纸直接摊在「〔拆开〕」下面，整块可编辑 */
+    '#editor .lt-wrap{display:block;position:static}\n' +
+    '#editor .lt-card{display:block!important;position:static!important;width:auto!important;max-width:none!important;' +
+    'left:auto!important;bottom:auto!important;margin:.5em 0 0!important;max-height:none!important;overflow:visible!important;' +
+    'box-shadow:0 10px 24px -16px rgba(60,45,20,.45)!important;border:1px solid #ddd0ae!important;cursor:text}\n' +
+    '#editor a.lt,#editor a.fp{cursor:text}\n' +
+    '#editor .lt-card:before{display:none!important}\n' +
     '#editor .letter-wrapper{max-height:none;opacity:1;margin-top:12px;overflow:visible}\n' +
     '#editor .letter-paper{transform:none}\n' +
     '#editor .envelope{height:240px}\n';
@@ -2655,7 +2741,7 @@ markPane.addEventListener('mousedown', function(e){
 });
 
 side.addEventListener('mousedown', function(e){
-  if(e.target.closest('button')) e.preventDefault();
+  if(e.target.closest('button, .colors b, .swatch-dot')) e.preventDefault();
 });
 
 side.addEventListener('click', function(e){
@@ -2725,6 +2811,11 @@ side.addEventListener('click', function(e){
       case 'detailsOpen': insertDetails(true); break;
       case 'nest': nestDetails(); break;
       case 'unwrap': unwrapDetails(); break;
+      case 'div1': insertAfterBlock('<p align="center">✦　✦　✦</p>'); break;
+      case 'div2': insertAfterBlock('<p align="center">❖</p>'); break;
+      case 'div3': insertAfterBlock('<p align="center">————　————</p>'); break;
+      case 'div4': insertAfterBlock('<p align="center">·　·　·　·　·</p>'); break;
+      case 'floor': addForumFloor(); break;
     }
   }
 });
