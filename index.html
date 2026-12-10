@@ -1027,6 +1027,22 @@ details.sec[open]{padding-bottom:10px}
   body.mode-ao3 .paper{max-width:min(840px,calc(63vw - 40px))}
   body.mode-read .paper{max-width:min(700px,calc(63vw - 40px))}
 }
+/* 缩进 / 行距 / 阅读样式按钮 */
+.tb.wide{width:auto;min-width:34px;padding:0 9px;font-size:12.5px;letter-spacing:.02em}
+.tb.lh em{font-style:normal;font-size:11px;margin-left:3px;opacity:.75}
+.tb.rs{font-weight:600}
+.tb.rs.on{background:var(--accent);color:#fff;border-color:transparent;box-shadow:0 6px 14px -8px var(--accent)}
+#readGrp{display:none}
+@media(min-width:901px){
+  body.mode-read .toolbar,body.mode-ao3 .toolbar{display:flex!important}
+  body.mode-read .toolbar>.grp:not(#readGrp),
+  body.mode-read .toolbar>.sep,
+  body.mode-ao3 .toolbar>.grp:not(#readGrp),
+  body.mode-ao3 .toolbar>.sep{display:none!important}
+  body.mode-read #readGrp,body.mode-ao3 #readGrp{display:flex;margin-left:auto}
+}
+.subtitle{font-style:normal;outline:none;border-bottom:1px dashed transparent;padding:0 2px;cursor:text}
+.subtitle:hover,.subtitle:focus{border-bottom-color:var(--line);color:var(--ink)}
 #editor i,#editor em{font-style:italic}
 #editor u{text-decoration:underline;text-underline-offset:2px}
 #editor s,#editor strike,#editor del{text-decoration:line-through}
@@ -1185,11 +1201,15 @@ details.sec[open]{padding-bottom:10px}
     </div>
     <div class="sep"></div>
     <div class="grp">
-      <span class="swatch-dot" style="background:#15171b" data-c="ink" title="墨黑"></span>
-      <span class="swatch-dot" style="background:#1565c0" data-c="blue" title="蓝"></span>
-      <span class="swatch-dot" style="background:#c0392b" data-c="red" title="红"></span>
-      <span class="swatch-dot" style="background:#7c3aed" data-c="purple" title="紫"></span>
-      <span class="swatch-dot" style="background:#0f766e" data-c="teal" title="墨绿"></span>
+      <button class="tb wide" id="btnIndentLess" title="减少缩进">⇤</button>
+      <button class="tb wide" id="btnIndentMore" title="增加缩进">⇥</button>
+      <button class="tb wide lh" id="btnLineH" title="行距"><i>↕</i><em id="lhVal">1.9</em></button>
+    </div>
+    <div class="sep readsep"></div>
+    <div class="grp readgrp" id="readGrp">
+      <button class="tb wide rs" data-rs="tight">紧凑</button>
+      <button class="tb wide rs on" data-rs="normal">标准</button>
+      <button class="tb wide rs" data-rs="loose">宽松</button>
     </div>
   </div>
 
@@ -2496,6 +2516,59 @@ function buildColors(){
 }
 buildColors();
 
+/* 缩进 + 行距 + 阅读样式 */
+function indentBlock(delta){
+  var r = ensureCaret();
+  var b = blockOf(r.startContainer);
+  if(!b){ toast('先把光标放进段落里'); return; }
+  var cur = parseFloat(b.style.paddingLeft || '0') || 0;
+  var next = Math.max(0, Math.min(8, cur + delta));
+  b.style.paddingLeft = next ? next + 'em' : '';
+  save();
+  toast(next ? '缩进 ' + next.toFixed(1) + ' 字' : '缩进已清掉');
+}
+document.getElementById('btnIndentLess').addEventListener('click', function(){ indentBlock(-1); });
+document.getElementById('btnIndentMore').addEventListener('click', function(){ indentBlock(1); });
+
+var LH_STEPS = [1.6, 1.9, 2.2, 2.5];
+function applyLH(v){
+  v = v || 1.9;
+  var st = document.getElementById('lhStyle');
+  if(!st){ st = document.createElement('style'); st.id = 'lhStyle'; document.head.appendChild(st); }
+  st.textContent = '#editor{line-height:' + v + '}';
+  document.getElementById('lhVal').textContent = v.toFixed(1);
+  try{ localStorage.setItem('docfmt-lh-v1', v); }catch(e){}
+}
+document.getElementById('btnLineH').addEventListener('click', function(){
+  var cur = parseFloat(localStorage.getItem('docfmt-lh-v1') || '1.9');
+  var i = LH_STEPS.indexOf(cur);
+  var next = LH_STEPS[(i + 1) % LH_STEPS.length];
+  applyLH(next);
+  toast('行距 ' + next.toFixed(1));
+});
+
+/* 阅读样式：紧凑 / 标准 / 宽松 */
+var RS = {
+  tight:  { view:'15px', lh:'1.75', pad:'34px 46px 50px' },
+  normal: { view:'16px', lh:'1.95', pad:'44px 52px 64px' },
+  loose:  { view:'17.5px', lh:'2.3', pad:'46px 58px 70px' }
+};
+function applyRS(k){
+  k = RS[k] ? k : 'normal';
+  var cfg = RS[k];
+  var st = document.getElementById('rsStyle');
+  if(!st){ st = document.createElement('style'); st.id = 'rsStyle'; document.head.appendChild(st); }
+  st.textContent =
+    '#view{font-size:' + cfg.view + '!important;line-height:' + cfg.lh + '!important}' +
+    '#workskin{font-size:' + cfg.view + '!important;line-height:' + (parseFloat(cfg.lh) - .25).toFixed(2) + '!important}' +
+    'body.mode-read .paper,body.mode-ao3 .paper{padding:' + cfg.pad + '!important}';
+  document.querySelectorAll('.rs').forEach(function(b){ b.classList.toggle('on', b.dataset.rs === k); });
+  try{ localStorage.setItem('docfmt-rs-v1', k); }catch(e){}
+}
+document.querySelectorAll('.rs').forEach(function(b){
+  b.addEventListener('click', function(){ applyRS(b.dataset.rs); });
+});
+
 /* 工具条上的快速色 */
 document.querySelectorAll('.swatch-dot').forEach(function(s){
   s.addEventListener('click', function(){ applyColor(s.getAttribute('data-c'), false); });
@@ -3176,7 +3249,26 @@ function renderHome(){
     card.innerHTML = '<button class="del" title="删除这篇">✕</button>' +
       '<h4></h4><p class="ex"></p>' +
       '<div class="ft"><b></b><span class="go">打开 ›</span></div>';
-    card.querySelector('h4').textContent = d.title || '未命名';
+    var h4 = card.querySelector('h4');
+    h4.textContent = d.title || '未命名';
+    h4.title = '双击改书名';
+    h4.addEventListener('dblclick', function(e){
+      e.stopPropagation();
+      h4.contentEditable = 'true';
+      h4.focus();
+      var rg = document.createRange(); rg.selectNodeContents(h4);
+      var sel = window.getSelection(); sel.removeAllRanges(); sel.addRange(rg);
+    });
+    h4.addEventListener('keydown', function(e){
+      if(e.key === 'Enter'){ e.preventDefault(); h4.blur(); }
+    });
+    h4.addEventListener('blur', function(){
+      h4.contentEditable = 'false';
+      var v = (h4.textContent || '').replace(/\s+/g,' ').trim() || '未命名';
+      d.title = v;
+      save();
+      renderHome();
+    });
     card.querySelector('.ex').textContent = ex || '（空白稿子）';
     card.querySelector('.ft b').textContent = (d.words || 0) + ' 字 · ' + fmtTime(d.updated);
     holder.appendChild(card);
@@ -3300,6 +3392,32 @@ function renderAo3(){
   b.addEventListener('click', function(){ setMode(b.dataset.mode); });
 });
 
+/* ============ 顶栏书名（可直接改） ============ */
+function paintBrand(d){
+  var sub = document.getElementById('brandSub');
+  sub.innerHTML = '<i class="subtitle" id="subTitle" contenteditable="true" spellcheck="false"></i>' +
+    '<span id="subMeta"></span>';
+  var t = document.getElementById('subTitle');
+  t.textContent = d.title || '未命名';
+  t.title = '点一下就能改书名';
+  document.getElementById('subMeta').textContent =
+    ' · ' + (d.words || plainWords(d.html || '')) + ' 字 · 上次 ' + fmtTime(d.updated);
+
+  t.addEventListener('keydown', function(e){
+    if(e.key === 'Enter'){ e.preventDefault(); t.blur(); }
+    if(e.key === 'Escape'){ t.textContent = cur.title || '未命名'; t.blur(); }
+  });
+  t.addEventListener('blur', function(){
+    var v = (t.textContent || '').replace(/\s+/g, ' ').trim();
+    if(!v){ v = cur.title || '未命名'; }
+    if(v === cur.title){ t.textContent = v; return; }
+    cur.title = v;
+    save(); paintBrand(cur);
+    if(typeof renderHome === 'function') renderHome();
+    toast('书名已改：' + v);
+  });
+}
+
 /* ============ 进出编辑台 ============ */
 function openDoc(id){
   var d = findDoc(id);
@@ -3308,8 +3426,7 @@ function openDoc(id){
   document.body.classList.remove('home-on');
   document.body.classList.add('studio-on','editor-on');
   document.getElementById('brandTitle').textContent = '编辑台';
-  document.getElementById('brandSub').textContent =
-    (d.title || '未命名') + ' · ' + (d.words || plainWords(d.html)) + ' 字 · 上次 ' + fmtTime(d.updated);
+  paintBrand(d);
   editor.innerHTML = d.html || '<p><br></p>';
   loadMarks();
   setMode('edit');
@@ -3464,6 +3581,8 @@ loadLook();
 applyLook();
 applyProfile();
 
+applyLH(parseFloat(localStorage.getItem('docfmt-lh-v1') || '1.9'));
+applyRS(localStorage.getItem('docfmt-rs-v1') || 'normal');
 loadDB();
 goHome();
 
