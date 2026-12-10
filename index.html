@@ -1078,7 +1078,7 @@ body.mode-read .rsgrp,body.mode-ao3 .rsgrp{display:flex}
   #notes .pane-body{display:flex;flex-direction:column;flex:1 1 auto;min-height:0}
 }
 .notepaper{flex:1 1 auto;min-height:0;display:flex;border-radius:12px;padding:12px 12px;margin-bottom:8px;
-  background:rgba(255,255,255,.62);
+  background:var(--panel2);
   border:1px solid var(--stroke2);box-shadow:inset 0 1px 0 rgba(255,255,255,.75),0 1px 2px rgba(20,30,50,.04)}
 #noteArea{flex:1 1 auto;width:100%;min-height:100%;resize:none;border:0;outline:none;background:transparent;
   font:inherit;font-size:13px;line-height:1.95;color:var(--ink);letter-spacing:.01em;
@@ -1104,6 +1104,26 @@ body.mode-read .rsgrp,body.mode-ao3 .rsgrp{display:flex}
 .toolbar{gap:3px!important}
 .modegrp .modes button{padding:0 7px!important}
 #btnClearFx{min-width:24px!important;padding:0 4px!important}
+
+/* ===== 左下角齿轮 / 设置浮窗 ===== */
+.rbtn.gear{width:40px;height:40px;padding:0;display:flex;align-items:center;justify-content:center;
+  margin:0 auto;border-radius:13px}
+.rbtn.gear .gi{font-size:17px;line-height:1;display:block;transition:transform .5s cubic-bezier(.2,.8,.2,1)}
+.rbtn.gear:hover .gi{transform:rotate(75deg)}
+.btn.gear2{font-size:15px;line-height:1;padding:0 9px}
+.setcard{width:min(560px,92vw)}
+.setbody{max-height:min(72vh,620px);overflow:auto;padding:16px 18px 6px!important}
+.setsec{margin-bottom:16px}
+.seth{font-size:11.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink3);margin:0 0 10px}
+.setgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.setbtn{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;cursor:pointer;
+  font:inherit;padding:11px 12px;border-radius:13px;color:var(--ink);
+  background:var(--panel2);border:1px solid var(--stroke2);transition:.16s}
+.setbtn:hover{background:var(--panel);transform:translateY(-1px)}
+.setbtn i{font-style:normal;font-size:13px;color:var(--ink3);line-height:1}
+.setbtn b{font-size:13px;font-weight:700}
+.setbtn small{font-size:10.5px;color:var(--ink3)}
+@media(max-width:520px){.setgrid{grid-template-columns:1fr}}
 </style></head>
 <body data-theme="mist" data-font="sans">
 <div class="blobs"><i class="blob b1"></i><i class="blob b2"></i><i class="blob b3"></i></div>
@@ -1119,9 +1139,7 @@ body.mode-read .rsgrp,body.mode-ao3 .rsgrp{display:flex}
       <button class="rn" id="navStudio"><span class="ic">✎</span>编辑台</button>
     </nav>
     <div class="rail-foot">
-      <button class="rbtn" id="btnInstall">⤓ 装到桌面</button>
-      <button class="rbtn" id="btnDownload">⬇ 下载</button>
-      <button class="rbtn" id="btnAppear">◐ 外观</button>
+      <button class="rbtn gear" id="btnSettings" title="设置" aria-label="设置"><span class="gi">⚙</span></button>
       <div class="rail-note">本地保存，不上传。<br>写完在编辑台「复制 AO3 全文」。</div>
     </div>
   </aside>
@@ -1145,11 +1163,6 @@ body.mode-read .rsgrp,body.mode-ao3 .rsgrp{display:flex}
       <div class="numcard">
         <div class="num"><b id="stDocs">0</b><span>篇文档</span></div>
         <div class="num"><b id="stWords">0</b><span>全部字数 · 含标点</span></div>
-      </div>
-      <div class="backup">
-        <button class="bkbtn" id="btnExportAll" title="把所有稿子、笔记、外观打包成一个备份文件">⤓ 导出备份</button>
-        <button class="bkbtn" id="btnImportAll" title="从备份文件恢复">⤒ 导入备份</button>
-        <input type="file" id="bkFile" accept=".json,application/json" hidden>
       </div>
     </div>
 
@@ -1204,7 +1217,7 @@ body.mode-read .rsgrp,body.mode-ao3 .rsgrp{display:flex}
     <button class="btn primary" id="btnExport">导出 HTML</button>
     <button class="btn" id="btnMark">书签</button>
     <button class="btn" id="btnSide">样式库</button>
-    <button class="btn" id="btnAppear2">◐ 外观</button>
+    <button class="btn gear2" id="btnAppear2" title="设置">⚙</button>
   </div>
 </header>
 
@@ -1501,37 +1514,52 @@ body.mode-read .rsgrp,body.mode-ao3 .rsgrp{display:flex}
   </div>
 </div>
 
-<div class="modal" id="appearModal">
-  <div class="modal-card sm">
-    <div class="modal-head"><b>外观</b><span>配色 / 字体</span></div>
-    <div class="pane2">
-      <div class="row">
-        <label>配色</label>
-        <div class="presets">
-          <button class="preset" data-theme="gold"><i style="background:linear-gradient(135deg,#d8b25a,#2a2118)"></i>黑金</button>
-          <button class="preset" data-theme="mist"><i style="background:linear-gradient(135deg,#8fa6bd,#dfe7f1)"></i>雾蓝灰</button>
-          <button class="preset" data-theme="custom"><i style="background:linear-gradient(135deg,#ff7a7a,#7ad1ff)"></i>自定义</button>
+<div class="modal" id="setModal">
+  <div class="modal-card sm setcard">
+    <div class="modal-head"><b>设置</b><span>只在这台设备上</span></div>
+    <div class="pane2 setbody">
+      <div class="setsec">
+        <div class="seth">保存与备份</div>
+        <div class="setgrid">
+          <button class="setbtn" id="btnInstall"><i>⤓</i><b>装到桌面</b><small>变成独立应用</small></button>
+          <button class="setbtn" id="btnDownload"><i>⬇</i><b>下载 HTML</b><small>连稿子一起带走</small></button>
+          <button class="setbtn" id="btnExportAll"><i>⇩</i><b>导出备份</b><small>存成 .json</small></button>
+          <button class="setbtn" id="btnImportAll"><i>⇧</i><b>导入备份</b><small>从 .json 恢复</small></button>
         </div>
+        <input type="file" id="bkFile" accept=".json,application/json" hidden>
+        <div class="tip">备份含全部稿子、笔记、个人签与外观；导入会覆盖这台设备上的现有内容。</div>
       </div>
-      <div class="row" id="customRow">
-        <label>取色</label>
-        <input type="color" id="cAccent" title="主色">
-        <input type="color" id="cBg" title="背景">
-        <input type="color" id="cInk" title="文字">
-      </div>
-      <div class="tip">取色只在「自定义」里生效：主色、背景、文字三支。</div>
-      <div class="row">
-        <label>字体</label>
-        <div class="fonts">
-          <button class="fbtn" data-font="sans">黑体</button>
-          <button class="fbtn" data-font="serif">宋体</button>
-          <button class="fbtn" data-font="kai">楷体</button>
-          <button class="fbtn" data-font="mono">等宽</button>
-          <button class="fbtn px" data-font="pixel">像素</button>
+
+      <div class="setsec">
+        <div class="seth">外观</div>
+        <div class="row">
+          <label>配色</label>
+          <div class="presets">
+            <button class="preset" data-theme="gold"><i style="background:linear-gradient(135deg,#d8b25a,#2a2118)"></i>黑金</button>
+            <button class="preset" data-theme="mist"><i style="background:linear-gradient(135deg,#8fa6bd,#dfe7f1)"></i>雾蓝灰</button>
+            <button class="preset" data-theme="custom"><i style="background:linear-gradient(135deg,#ff7a7a,#7ad1ff)"></i>自定义</button>
+          </div>
+        </div>
+        <div class="row" id="customRow">
+          <label>取色</label>
+          <input type="color" id="cAccent" title="主色">
+          <input type="color" id="cBg" title="背景">
+          <input type="color" id="cInk" title="文字">
+        </div>
+        <div class="tip">取色只在「自定义」里生效：主色、背景、文字三支。</div>
+        <div class="row">
+          <label>字体</label>
+          <div class="fonts">
+            <button class="fbtn" data-font="sans">黑体</button>
+            <button class="fbtn" data-font="serif">宋体</button>
+            <button class="fbtn" data-font="kai">楷体</button>
+            <button class="fbtn" data-font="mono">等宽</button>
+            <button class="fbtn px" data-font="pixel">像素</button>
+          </div>
         </div>
       </div>
     </div>
-    <div class="modal-foot"><button class="btn primary" id="appearDone">好了</button></div>
+    <div class="modal-foot"><button class="btn primary" id="setDone">好了</button></div>
   </div>
 </div>
 
@@ -2387,40 +2415,31 @@ var SKIN_DEF = {
     '</summary><div></div></details>' }
 };
 
-/* 行内黑条：把段落从选中处切开，details 夹在两段之间（AO3 上就这么写） */
+/* 行内黑条：直接包一个行内 span，粘在句子中间，不换行、不留空块 */
 function inlineSpoiler(){
   var r = getRange();
   if(!r || r.collapsed){
-    insertAfterBlock('<p>今天是普通的一天，直到我在走廊尽头看到了</p>' +
-      '<details class="inline-spoiler"><summary>章鱼哥</summary></details>' +
-      '<p>，它的眼珠在墙壁里蠕动。</p>');
+    insertAfterBlock('<p>今天是普通的一天，直到我在走廊尽头看到了<span class="sk-spoiler">章鱼哥</span>，它的眼珠在墙壁里蠕动。</p>');
     save(); toast('已插入行内黑条'); return;
   }
-  var block = blockOf(r.startContainer);
-  if(!block || !block.parentNode){ toast('先把光标放进一个段落里'); return; }
-  var pre = document.createRange();
-  pre.selectNodeContents(block);
-  try{ pre.setEnd(r.startContainer, r.startOffset); }catch(e){ toast('这段选不中，换个位置'); return; }
-  var beforeFrag = pre.extractContents();
+  var blks = selectedBlocks(r);
+  if(blks && blks.length > 1){ wrapFxInBlocks('sk-spoiler', r, blks); return; }
+  if(spansBlocks(r)){ toast('一次只能处理同一段里的文字'); return; }
 
-  var det = document.createElement('details');
-  det.className = 'inline-spoiler';
-  var sum = document.createElement('summary');
-  sum.appendChild(r.extractContents());
-  det.appendChild(sum);
+  var host = r.commonAncestorContainer;
+  if(host.nodeType === 3) host = host.parentNode;
+  var up = host.closest('.sk-spoiler');
+  if(up && editor.contains(up)){ unwrapKeep(up); save(); toast('已取消黑条'); return; }
 
-  var pB = document.createElement('p');
-  pB.appendChild(beforeFrag);
-  var pA = document.createElement('p');
-  while(block.firstChild) pA.appendChild(block.firstChild);
-
-  var par = block.parentNode;
-  par.insertBefore(pB, block);
-  par.insertBefore(det, block);
-  par.insertBefore(pA, block);
-  par.removeChild(block);
+  var span = document.createElement('span');
+  span.className = 'sk-spoiler';
+  span.appendChild(r.extractContents());
+  r.insertNode(span);
+  var nr = document.createRange();
+  nr.selectNodeContents(span);
+  var sel = window.getSelection(); sel.removeAllRanges(); sel.addRange(nr);
   save();
-  toast('黑条做好了，点一下才显形');
+  toast('黑条做好了，移到上面就显形');
 }
 
 /* 论坛帖：在「加载更多」之前追加一层 */
@@ -2857,7 +2876,8 @@ var SKIN_FX = `
 #workskin .lt-to{display:block;margin-bottom:.5em;color:#8a7a5c;font-size:.95em}
 #workskin .lt-sign{display:block;text-align:right;font-style:italic;color:#7a6a4f;margin-top:.7em}
 /* ---- 黑条遮罩 ---- */
-#workskin .sk-spoiler{background:#2b2f36;color:transparent;border-radius:3px;cursor:help}
+#workskin .sk-spoiler{display:inline;background:#15171b;color:transparent;border-radius:2px;cursor:help;
+  padding:0 .14em;box-decoration-break:clone;-webkit-box-decoration-break:clone}
 #workskin .sk-spoiler:hover,#workskin .sk-spoiler:focus{background:transparent;color:inherit}
 /* ---- 霓虹与光晕 ---- */
 #workskin .sk-neon{color:inherit;text-shadow:0 0 6px rgba(138,43,226,.55),0 0 14px rgba(138,43,226,.3)}
@@ -3898,12 +3918,15 @@ function applyProfile(){
     document.getElementById('avaLetter').textContent = (PROFILE.nick || '').trim().charAt(0).toUpperCase() || '';
   }
 }
-var appearModal = document.getElementById('appearModal');
-document.getElementById('btnAppear').addEventListener('click', function(){ appearModal.classList.add('on'); });
-document.getElementById('btnAppear2').addEventListener('click', function(){ appearModal.classList.add('on'); });
-document.getElementById('btnAppear2').addEventListener('click', function(){ appearModal.classList.add('on'); });
-document.getElementById('appearDone').addEventListener('click', function(){ appearModal.classList.remove('on'); });
-appearModal.addEventListener('click', function(e){ if(e.target === appearModal) appearModal.classList.remove('on'); });
+var setModal = document.getElementById('setModal');
+function openSettings(){ setModal.classList.add('on'); }
+document.getElementById('btnSettings').addEventListener('click', openSettings);
+document.getElementById('btnAppear2').addEventListener('click', openSettings);
+document.getElementById('setDone').addEventListener('click', function(){ setModal.classList.remove('on'); });
+setModal.addEventListener('click', function(e){ if(e.target === setModal) setModal.classList.remove('on'); });
+document.addEventListener('keydown', function(e){
+  if(e.key === 'Escape' && setModal.classList.contains('on')) setModal.classList.remove('on');
+});
 [].slice.call(document.querySelectorAll('.preset')).forEach(function(p){
   p.addEventListener('click', function(){
     THEME.mode = p.dataset.theme; saveLook(); applyLook();
