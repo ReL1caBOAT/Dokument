@@ -428,7 +428,7 @@ body.home-on #btnMark,body.home-on #btnSide,body.home-on #stat{display:none!impo
 .card.new:hover{transform:translateY(-2px);background:rgba(255,255,255,.72);box-shadow:0 14px 28px -22px rgba(31,48,88,.4)}
 
 /* ================= 三种模式 ================= */
-body.mode-read .toolbar,body.mode-ao3 .toolbar{display:none}
+/* 阅读/预览：工具条保留，只显示右端的模式切换 */
 body.mode-read #mark,body.mode-ao3 #mark,body.mode-read #side,body.mode-ao3 #side{display:none}
 body.mode-read .shell,body.mode-ao3 .shell{grid-template-columns:minmax(0,1fr)!important}
 #view,#ao3view{display:none}
@@ -1032,6 +1032,27 @@ details.sec[open]{padding-bottom:10px}
 .tb.lh em{font-style:normal;font-size:11px;margin-left:3px;opacity:.75}
 .tb.rs{font-weight:600}
 .tb.rs.on{background:var(--accent);color:#fff;border-color:transparent;box-shadow:0 6px 14px -8px var(--accent)}
+/* 工具栏右端：模式切换 + 阅读样式 */
+.toolbar{flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden}
+.toolbar::-webkit-scrollbar{height:0}
+.modegrp{margin-left:auto;padding-left:6px;position:sticky;right:0;z-index:2;
+  background:linear-gradient(90deg,transparent,var(--panel) 14px)}
+.toolbar{gap:4px}
+/* 工具条紧凑化，给右端模式切换腾位置 */
+.toolbar>.grp{gap:3px}
+.tb{min-width:26px;padding:0 6px}
+.sel{padding:0 6px;max-width:96px}
+.toolbar>.sep{margin:0 3px}
+.tb.wide{min-width:30px;padding:0 7px}
+.tb.lh{min-width:44px}
+.modegrp .modes button{padding:0 8px}
+.modegrp .modes{flex:0 0 auto}
+body.mode-read .toolbar>*:not(.modegrp),
+body.mode-ao3 .toolbar>*:not(.modegrp){display:none!important}
+@media(max-width:900px){
+  .modegrp{margin-left:8px}
+}
+
 /* 阅读样式：紧贴模式切换右边的小胶囊 */
 .rsgrp{display:none;align-items:center;gap:4px;margin-left:8px}
 body.mode-read .rsgrp,body.mode-ao3 .rsgrp{display:flex}
@@ -1129,22 +1150,13 @@ body.mode-read .rsgrp,body.mode-ao3 .rsgrp{display:flex}
       <span id="brandSub"></span>
     </div>
   </div>
-  <div class="modes" id="modes">
-    <button data-mode="edit" class="on">编辑</button>
-    <button data-mode="read">阅读</button>
-    <button data-mode="ao3">AO3 预览</button>
-  </div>
-  <div class="rsgrp" id="readGrp">
-    <button class="rsm" data-rs="tight">紧凑</button>
-    <button class="rsm on" data-rs="normal">标准</button>
-    <button class="rsm" data-rs="loose">宽松</button>
-  </div>
+
   <div class="stat" id="stat">0 字</div>
   <div class="acts">
     <button class="btn ao3" id="btnAo3">复制 AO3 全文</button>
     <button class="btn" id="btnSkinHead">复制皮肤 CSS</button>
     <button class="btn" id="btnSrc">&lt;/&gt; 源码</button>
-    <button class="btn" id="btnPrint">打印</button>
+
     <button class="btn" id="btnClear">清空</button>
     <button class="btn primary" id="btnExport">导出 HTML</button>
     <button class="btn" id="btnMark">书签</button>
@@ -1207,6 +1219,19 @@ body.mode-read .rsgrp,body.mode-ao3 .rsgrp{display:flex}
       <button class="tb wide" id="btnIndentLess" title="减少缩进">⇤</button>
       <button class="tb wide" id="btnIndentMore" title="增加缩进">⇥</button>
       <button class="tb wide lh" id="btnLineH" title="行距"><i>↕</i><em id="lhVal">1.9</em></button>
+    </div>
+    <div class="sep"></div>
+    <div class="grp modegrp">
+      <div class="modes" id="modesBar">
+        <button data-mode="edit" class="on">编辑</button>
+        <button data-mode="read">阅读</button>
+        <button data-mode="ao3">AO3 预览</button>
+      </div>
+      <div class="rsgrp" id="readGrp">
+        <button class="rsm" data-rs="tight">紧凑</button>
+        <button class="rsm on" data-rs="normal">标准</button>
+        <button class="rsm" data-rs="loose">宽松</button>
+      </div>
     </div>
   </div>
 
@@ -3161,7 +3186,8 @@ document.getElementById('btnExport').addEventListener('click', function(){
 });
 
 /* 打印 / 清空 */
-document.getElementById('btnPrint').addEventListener('click', function(){ window.print(); });
+var _bp = document.getElementById('btnPrint');
+if(_bp) _bp.addEventListener('click', function(){ window.print(); });
 document.getElementById('btnClear').addEventListener('click', function(){
   if(!window.confirm('清空这篇的全部内容？（书签也会清掉）')) return;
   editor.innerHTML = '<p><br></p>';
@@ -3332,7 +3358,7 @@ function setMode(m){
   MODE = m;
   document.body.classList.remove('mode-edit','mode-read','mode-ao3');
   document.body.classList.add('mode-' + m);
-  [].slice.call(document.querySelectorAll('#modes button')).forEach(function(b){
+  [].slice.call(document.querySelectorAll('#modesBar button')).forEach(function(b){
     b.classList.toggle('on', b.dataset.mode === m);
   });
   if(m === 'edit'){ editor.focus(); return; }
@@ -3385,7 +3411,7 @@ function renderAo3(){
   document.getElementById('workskin').innerHTML = toAo3();
 }
 
-[].slice.call(document.querySelectorAll('#modes button')).forEach(function(b){
+[].slice.call(document.querySelectorAll('#modesBar button')).forEach(function(b){
   b.addEventListener('click', function(){ setMode(b.dataset.mode); });
 });
 
