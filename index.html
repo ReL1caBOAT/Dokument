@@ -1634,6 +1634,7 @@ body.mode-read .rsgrp,body.mode-ao3 .rsgrp{display:flex}
       <div class="setgrid" style="gap:10px">
         <button class="setbtn" data-exp="txt"><i>▦</i><b>TXT · AO3 代码</b><small>正文代码 + 皮肤 + 发布说明</small></button>
         <button class="setbtn" data-exp="png"><i>▤</i><b>图片 · 分页</b><small>15 行一张，特效全展开</small></button>
+        <button class="setbtn" data-exp="pngphone"><i>▯</i><b>图片 · 手机阅读</b><small>深色竖屏，大字宽行距</small></button>
         <button class="setbtn" data-exp="html"><i>◧</i><b>HTML · 独立网页</b><small>双击就能看，样式全带</small></button>
         <button class="setbtn" data-exp="ao3"><i>⌘</i><b>AO3 代码 · 看/复制</b><small>只留 AO3 认的标签</small></button>
         <button class="setbtn" data-exp="skin"><i>✦</i><b>皮肤 CSS · 复制</b><small>贴进 Work Skin</small></button>
@@ -4236,6 +4237,7 @@ function pixelToImage(){
     setTimeout(function(){
       if(k === 'txt') exportAo3Txt();
       else if(k === 'png') exportDocImages();
+      else if(k === 'pngphone') exportDocImages('phone');
       else if(k === 'html') exportHtml();
       else if(k === 'ao3') openModal('ao3');
       else if(k === 'skin') copyText(SKIN_CSS, '皮肤 CSS 已复制，去 AO3 建 Work Skin 粘贴');
@@ -4301,11 +4303,26 @@ function exportAo3Txt(){
 }
 
 /* ---- 整篇导出图片：15 行一张，点开才显形的特效一律展开 ---- */
-function pxExportCss(){
+function pxExportCss(theme){
+  var phone = theme === 'phone';
   var st = document.getElementById('skinAo3');
   var css = st ? st.textContent.replace(/#workskin/g, '.pxpage') : '';
-  css += '\n.pxpage{box-sizing:border-box;font-family:"Lucida Grande","Lucida Sans Unicode",Verdana,"PingFang SC","Microsoft YaHei",sans-serif;font-size:16px;line-height:1.6;color:#2a2a2a;background:#fff}';
-  css += '\n.pxpage p{margin:0 0 .9em}';
+  if(phone){
+    css += '\n.pxpage{box-sizing:border-box;font-family:"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;font-size:40px;line-height:1.95;color:#e9e9e9;background:#161616;letter-spacing:.012em}';
+    css += '\n.pxpage p{margin:0 0 1.05em}';
+    /* 深底上用亮版字色，避免深色字看不见 */
+    css += '\n.pexpand .c-ink,.pexpand .c-gray2{color:#e9e9e9!important}';
+    css += '\n.pexpand .c-gray{color:#a6adba!important}.pexpand .c-red{color:#ff7b72!important}';
+    css += '\n.pexpand .c-rose{color:#ff93a6!important}.pexpand .c-pink{color:#ff92c9!important}';
+    css += '\n.pexpand .c-orange{color:#ffa657!important}.pexpand .c-gold{color:#ffd479!important}';
+    css += '\n.pexpand .c-green{color:#7ee787!important}.pexpand .c-teal{color:#4bd3d8!important}';
+    css += '\n.pexpand .c-blue{color:#79c0ff!important}.pexpand .c-indigo{color:#a5b4ff!important}';
+    css += '\n.pexpand .c-purple{color:#c9a3ff!important}';
+    css += '\n.pexpand .sk-3d{text-shadow:none!important}';
+  }else{
+    css += '\n.pxpage{box-sizing:border-box;font-family:"Lucida Grande","Lucida Sans Unicode",Verdana,"PingFang SC","Microsoft YaHei",sans-serif;font-size:16px;line-height:1.6;color:#2a2a2a;background:#fff}';
+    css += '\n.pxpage p{margin:0 0 .9em}';
+  }
   css += '\n.pexpand .sk-spoiler{background:transparent!important;color:inherit!important;cursor:default!important}';
   css += '\n.pexpand .spoiler-blur{filter:none!important;cursor:default!important}';
   css += '\n.pexpand .fx-blur{filter:none!important}';
@@ -4324,15 +4341,17 @@ function saveDataUrl(url, name){
 }
 function nap(ms){ return new Promise(function(r){ setTimeout(r, ms); }); }
 
-async function exportDocImages(){
+async function exportDocImages(theme){
+  var phone = theme === 'phone';
   if(!window.htmlToImage){ toast('图片组件还没加载好，联网刷新一次页面再试'); return; }
   if(!editor || !editor.textContent.trim()){ toast('这篇还是空的'); return; }
 
   var styleEl = document.createElement('style');
-  styleEl.textContent = pxExportCss();
+  styleEl.textContent = pxExportCss(theme);
   document.head.appendChild(styleEl);
 
-  var W = 860, PADY = 44;
+  var W = phone ? 1080 : 860, PADY = phone ? 92 : 44, PADX = phone ? 76 : 52;
+  var BG = phone ? '#161616' : '#ffffff';
   var pages = [];
   var stage = document.createElement('div');
   stage.style.cssText = 'position:absolute;left:-30000px;top:0;width:' + W + 'px;z-index:-1;';
@@ -4340,7 +4359,7 @@ async function exportDocImages(){
   function madePage(){
     var d = document.createElement('div');
     d.className = 'pxpage pexpand';
-    d.style.cssText = 'position:relative;width:' + W + 'px;padding:' + PADY + 'px 52px;background:#fff;';
+    d.style.cssText = 'position:relative;width:' + W + 'px;padding:' + PADY + 'px ' + PADX + 'px;background:' + BG + ';';
     stage.appendChild(d);
     return d;
   }
@@ -4449,13 +4468,13 @@ async function exportDocImages(){
     try{
       var url = await window.htmlToImage.toPng(el, {
         pixelRatio: 2,
-        backgroundColor: '#ffffff',
+        backgroundColor: BG,
         width: W,
         height: Math.max(el.getBoundingClientRect().height, PADY * 2),
         fontEmbedCSS: fontCss
       });
       var base = (cur && cur.title) ? cur.title.replace(/[\\/:*?"<>|]/g, '_') : 'Dokument';
-      saveDataUrl(url, base + '-' + String(i + 1).padStart(2, '0') + '.png');
+      saveDataUrl(url, base + (phone ? '-手机' : '') + '-' + String(i + 1).padStart(2, '0') + '.png');
       ok++;
     }catch(err){}
     await nap(420);
