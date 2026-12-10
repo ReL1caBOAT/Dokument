@@ -1124,6 +1124,23 @@ body.mode-read .rsgrp,body.mode-ao3 .rsgrp{display:flex}
 .setbtn b{font-size:13px;font-weight:700}
 .setbtn small{font-size:10.5px;color:var(--ink3)}
 @media(max-width:520px){.setgrid{grid-template-columns:1fr}}
+/* ---- 样式库：分类与搜索 ---- */
+.catbar{padding:2px 16px 10px;border-bottom:1px solid var(--stroke2)}
+.catsearch{width:100%;box-sizing:border-box;border:1px solid var(--stroke2);background:var(--on-c);
+  color:var(--ink);border-radius:9px;padding:6px 10px;font-size:12px;outline:none}
+.catsearch:focus{border-color:var(--accent)}
+.chips{display:flex;flex-wrap:wrap;gap:5px;margin-top:7px}
+.chip{border:1px solid var(--stroke2);background:transparent;color:var(--ink3);border-radius:20px;
+  padding:2px 8px;font-size:10.5px;cursor:pointer;transition:.15s;line-height:1.5}
+#side .chips{gap:4px}
+.chip:hover{color:var(--ink);border-color:var(--ink4)}
+.chip.on{background:var(--ink);color:var(--panel);border-color:var(--ink)}
+.cat{display:none}
+.cat.on{display:block}
+.cat-h{display:flex;align-items:baseline;gap:7px;margin:15px 2px 7px;font-size:10.5px;
+  letter-spacing:.16em;color:var(--ink3);font-weight:700}
+.cat-h span{font-size:10px;letter-spacing:0;color:var(--ink4);font-weight:400}
+
 </style></head>
 <body data-theme="mist" data-font="sans">
 <div class="blobs"><i class="blob b1"></i><i class="blob b2"></i><i class="blob b3"></i></div>
@@ -1306,8 +1323,13 @@ body.mode-read .rsgrp,body.mode-ao3 .rsgrp{display:flex}
     <div><b>样式库</b><small>点一下套用</small></div>
     <button class="x" id="btnClose">✕</button>
   </div>
+  <div class="catbar">
+    <input id="catSearch" class="catsearch" type="search" placeholder="找效果：模糊 / 论坛 / 楷体 / 分隔…">
+    <div class="chips" id="catChips"><button class="chip on" data-cat="all">全部</button><button class="chip" data-cat="text">文字</button><button class="chip" data-cat="para">段落</button><button class="chip" data-cat="fx">遮罩</button><button class="chip" data-cat="scene">场景</button><button class="chip" data-cat="misc">其它</button></div>
+  </div>
   <div class="pane-body side-body">
-
+  <section class="cat on" data-cat="text">
+    <h4 class="cat-h"><b>文字样式</b><span>标题 · 字号 · 字体 · 字形 · 颜色</span></h4>
     <details class="sec">
       <summary class="sec-h">六种标题 <em>h1–h6</em><span class="tag">AO3</span><i class="chev" aria-hidden="true"></i></summary>
       <div class="grid g3">
@@ -1324,7 +1346,6 @@ body.mode-read .rsgrp,body.mode-ao3 .rsgrp{display:flex}
         <button class="fx" data-block="div">普通块 div</button>
       </div>
     </details>
-
     <details class="sec">
       <summary class="sec-h">字体大小 <em>big / small</em><span class="tag">AO3</span><i class="chev" aria-hidden="true"></i></summary>
       <div class="grid g2">
@@ -1334,7 +1355,20 @@ body.mode-read .rsgrp,body.mode-ao3 .rsgrp{display:flex}
         <button class="fx" data-tag="small2"><b>缩小两次</b>small 嵌套</button>
       </div>
     </details>
-
+    <details class="sec">
+      <summary class="sec-h">字体族 <em>选中整段就换字</em><span class="tag">AO3</span><i class="chev" aria-hidden="true"></i></summary>
+      <div class="grid g2">
+        <button class="fx" data-skin="ff-song"><b style="font-family:'Songti SC',SimSun,serif">宋</b>宋体</button>
+        <button class="fx" data-skin="ff-hei"><b style="font-family:'PingFang SC','Microsoft YaHei',sans-serif">黑</b>黑体</button>
+        <button class="fx" data-skin="ff-kai"><b style="font-family:KaiTi,STKaiti,serif">楷</b>楷体</button>
+        <button class="fx" data-skin="ff-fang"><b style="font-family:FangSong,STFangsong,serif">仿</b>仿宋</button>
+        <button class="fx" data-skin="ff-li"><b style="font-family:LiSu,STLiti,serif">隶</b>隶书</button>
+        <button class="fx" data-skin="ff-round"><b style="font-family:'Yuanti SC',YouYuan,sans-serif">圆</b>圆体</button>
+        <button class="fx" data-skin="ff-serif"><b style="font-family:Georgia,'Times New Roman',serif">Serif</b>英文衬线</button>
+        <button class="fx" data-skin="ff-mono"><b style="font-family:'Courier New',Consolas,monospace">Mono</b>英文等宽</button>
+      </div>
+      <div class="hint">选中要换的那一段（或一句）再点，只改这一段，不动别处；同一篇里可以混着用。AO3 上靠 Work Skin 的 font-family 实现，读者设备没有同款字体会回退到最接近的系统字体。</div>
+    </details>
     <details class="sec">
       <summary class="sec-h">字形效果 <em>选中即套用</em><span class="tag">AO3</span><i class="chev" aria-hidden="true"></i></summary>
       <div class="grid g4">
@@ -1348,7 +1382,21 @@ body.mode-read .rsgrp,body.mode-ao3 .rsgrp{display:flex}
         <button class="fx" data-act="mark"><b class="ic-mark"></b>高亮</button>
       </div>
     </details>
-
+    <details class="sec">
+      <summary class="sec-h">颜色 <em>写 class，不写 style</em><span class="tag">AO3</span><i class="chev" aria-hidden="true"></i></summary>
+      <div class="aim">文字色 <code>span.c-red</code></div>
+      <div class="colors" id="colorRow"></div>
+      <div class="aim">底色高亮 <code>span.hl-yellow</code></div>
+      <div class="colors" id="bgRow"></div>
+      <div class="skin">
+        <button class="skin-btn" id="btnSkin">复制皮肤 CSS</button>
+        <button class="skin-btn ghost" id="btnSkinView">看代码</button>
+      </div>
+      <div class="hint">AO3 一律剥掉行内 <code>style</code> 和 <code>&lt;font&gt;</code>，颜色只能靠作品皮肤：把上面这段 CSS 贴进 Work Skin，发布时选中它，彩色字才会显示。</div>
+    </details>
+  </section>
+  <section class="cat" data-cat="para">
+    <h4 class="cat-h"><b>段落与结构</b><span>排版 · 折叠 · 模板</span></h4>
     <details class="sec">
       <summary class="sec-h">段落排版 <em>pre / 引用 / 分隔</em><span class="tag">AO3</span><i class="chev" aria-hidden="true"></i></summary>
       <div class="grid g2">
@@ -1367,7 +1415,6 @@ body.mode-read .rsgrp,body.mode-ao3 .rsgrp{display:flex}
       </div>
       <div class="hint">四种分隔符，切换场次、分段用；都是纯字符，AO3 上不会掉样式。</div>
     </details>
-
     <details class="sec">
       <summary class="sec-h">折叠文本 <em>details / summary</em><span class="tag">AO3</span><i class="chev" aria-hidden="true"></i></summary>
       <div class="grid g2">
@@ -1380,7 +1427,6 @@ body.mode-read .rsgrp,body.mode-ao3 .rsgrp{display:flex}
       </div>
       <div class="hint">AO3 上读者点标题才会展开，写前后记、番外、警告都常用。</div>
     </details>
-
     <details class="sec">
       <summary class="sec-h">文章模板 <em>一键排版</em><span class="tag">AO3</span><i class="chev" aria-hidden="true"></i></summary>
       <div class="grid g2">
@@ -1395,7 +1441,9 @@ body.mode-read .rsgrp,body.mode-ao3 .rsgrp{display:flex}
       </div>
       <div class="hint">模拟对话不带气泡：点「加 A 方 / 加 B 方」往对话里添一句，A 靠左、B 靠右，名字和台词都能改。</div>
     </details>
-
+  </section>
+  <section class="cat" data-cat="fx">
+    <h4 class="cat-h"><b>遮罩与光影</b><span>藏起来 / 慢慢显形</span></h4>
     <details class="sec">
       <summary class="sec-h">遮罩 · 折叠 <em>点一下才显形</em><span class="tag">AO3</span><i class="chev" aria-hidden="true"></i></summary>
       <div class="grid g2">
@@ -1411,7 +1459,6 @@ body.mode-read .rsgrp,body.mode-ao3 .rsgrp{display:flex}
       </div>
       <div class="hint">「黑条·行内」贴着句子走，不换行；「模糊」整块一样糊；「渐糊」有两种方向：左糊右清 / 左清右糊，逐字渐变，鼠标移上去整句变清；边缘淡出只把两头轻轻化开、字还看得清；「旧忆·插叙」会套一个带「· 从前 ·」标记的块，用来说明这段讲的是以前的事。</div>
     </details>
-
     <details class="sec">
       <summary class="sec-h">光影 · 字效 <em>纯 CSS，皮肤里写</em><span class="tag">AO3</span><i class="chev" aria-hidden="true"></i></summary>
       <div class="grid g3">
@@ -1423,19 +1470,9 @@ body.mode-read .rsgrp,body.mode-ao3 .rsgrp{display:flex}
         <button class="fx" data-skin="monobg"><b>⌨</b>等宽底色</button>
       </div>
     </details>
-
-    <details class="sec">
-      <summary class="sec-h">掉 san <em>越乱越好</em><span class="tag">AO3</span><i class="chev" aria-hidden="true"></i></summary>
-      <div class="grid g3">
-        <button class="fx" data-skin="madness"><b>乱</b>整段</button>
-        <button class="fx" data-skin="madinline"><b>叠</b>行内重影</button>
-        <button class="fx" data-skin="chaos"><b>狂</b>混乱块</button>
-        <button class="fx" data-skin="kaiti"><b>楷</b>楷体</button>
-        <button class="fx" data-skin="pixel"><b>▦</b>像素字</button>
-        <button class="fx" data-skin="whisper"><b>〰</b>耳语</button>
-      </div>
-    </details>
-
+  </section>
+  <section class="cat" data-cat="scene">
+    <h4 class="cat-h"><b>场景组件</b><span>论坛 · 信笺 · 对话 · 掉 san</span></h4>
     <details class="sec">
       <summary class="sec-h">浮窗 · 场景 <em>点开 / 悬停</em><span class="tag">AO3</span><i class="chev" aria-hidden="true"></i></summary>
       <div class="grid g2">
@@ -1454,7 +1491,20 @@ body.mode-read .rsgrp,body.mode-ao3 .rsgrp{display:flex}
       <div class="hint">先把光标放进聊天气泡或模拟对话里，再点「加收信人 / 加发信人」，会在对应一侧长出新气泡，名字和内容都能直接改。</div>
       <div class="hint">浮窗在编辑器里是常显的（方便改字），到 AO3 上才变成悬停/点击展开；复古信封点开是整张信纸。</div>
     </details>
-
+    <details class="sec">
+      <summary class="sec-h">掉 san <em>越乱越好</em><span class="tag">AO3</span><i class="chev" aria-hidden="true"></i></summary>
+      <div class="grid g3">
+        <button class="fx" data-skin="madness"><b>乱</b>整段</button>
+        <button class="fx" data-skin="madinline"><b>叠</b>行内重影</button>
+        <button class="fx" data-skin="chaos"><b>狂</b>混乱块</button>
+        <button class="fx" data-skin="kaiti"><b>楷</b>楷体</button>
+        <button class="fx" data-skin="pixel"><b>▦</b>像素字</button>
+        <button class="fx" data-skin="whisper"><b>〰</b>耳语</button>
+      </div>
+    </details>
+  </section>
+  <section class="cat" data-cat="misc">
+    <h4 class="cat-h"><b>其它</b><span>不用皮肤的标签效果</span></h4>
     <details class="sec">
       <summary class="sec-h">特殊效果 · 不用皮肤 <em>只用标签实现</em><span class="tag">AO3</span><i class="chev" aria-hidden="true"></i></summary>
       <div class="grid g2">
@@ -1467,21 +1517,8 @@ body.mode-read .rsgrp,body.mode-ao3 .rsgrp{display:flex}
       </div>
       <div class="hint">这一组只生成 AO3 放行的标签，粘贴过去照样生效——网文里最好用的「特效」其实就是这些。</div>
     </details>
-
-    <details class="sec">
-      <summary class="sec-h">颜色 <em>写 class，不写 style</em><span class="tag">AO3</span><i class="chev" aria-hidden="true"></i></summary>
-      <div class="aim">文字色 <code>span.c-red</code></div>
-      <div class="colors" id="colorRow"></div>
-      <div class="aim">底色高亮 <code>span.hl-yellow</code></div>
-      <div class="colors" id="bgRow"></div>
-      <div class="skin">
-        <button class="skin-btn" id="btnSkin">复制皮肤 CSS</button>
-        <button class="skin-btn ghost" id="btnSkinView">看代码</button>
-      </div>
-      <div class="hint">AO3 一律剥掉行内 <code>style</code> 和 <code>&lt;font&gt;</code>，颜色只能靠作品皮肤：把上面这段 CSS 贴进 Work Skin，发布时选中它，彩色字才会显示。</div>
-    </details>
-
-  </div>
+  </section>
+</div>
 </aside>
 
 <aside class="pane side" id="notes">
@@ -2375,6 +2412,14 @@ var SKIN_DEF = {
     '<span class="gb3">得</span><span class="gb4">越</span><span class="gb5">来</span>' +
     '<span class="gb6">越远</span></span>。</p>' },
 
+  'ff-song': { wrap: 'ff-song', tip: '这一段已换成宋体', html: '<p><span class="ff-song">换了字体的这一句。</span></p>' },
+  'ff-hei': { wrap: 'ff-hei', tip: '这一段已换成黑体', html: '<p><span class="ff-hei">换了字体的这一句。</span></p>' },
+  'ff-kai': { wrap: 'ff-kai', tip: '这一段已换成楷体', html: '<p><span class="ff-kai">换了字体的这一句。</span></p>' },
+  'ff-fang': { wrap: 'ff-fang', tip: '这一段已换成仿宋', html: '<p><span class="ff-fang">换了字体的这一句。</span></p>' },
+  'ff-li': { wrap: 'ff-li', tip: '这一段已换成隶书', html: '<p><span class="ff-li">换了字体的这一句。</span></p>' },
+  'ff-round': { wrap: 'ff-round', tip: '这一段已换成圆体', html: '<p><span class="ff-round">换了字体的这一句。</span></p>' },
+  'ff-serif': { wrap: 'ff-serif', tip: '这一段已换成英文衬线', html: '<p><span class="ff-serif">换了字体的这一句。</span></p>' },
+  'ff-mono': { wrap: 'ff-mono', tip: '这一段已换成英文等宽', html: '<p><span class="ff-mono">换了字体的这一句。</span></p>' },
   past: { tip: '已插入旧忆块，写当年的事', html:
     '<div class="sk-past"><span class="sk-past-tag">· 从 前 ·</span>' +
     '<p>那年的雨下得比现在久。他蹲在码头边数船，数到第七只的时候，父亲的名字被人从名单上划掉了。</p></div>' },
@@ -2832,7 +2877,8 @@ document.getElementById('btnLineH').addEventListener('click', function(){
   toast('行距 ' + next.toFixed(1));
 });
 /* ===== 取消特效：保留文字与字色，只脱掉效果外壳 ===== */
-var FX_UNWRAP = ['sk-gb','gb1','gb2','gb3','gb4','gb5','gb6','sk-past','sk-spoiler','sk-neon','kaiti-text','sk-whisper','spoiler-blur','mask-fade',
+var FX_UNWRAP = ['sk-gb','gb1','gb2','gb3','gb4','gb5','gb6','sk-past',
+  'ff-song','ff-hei','ff-kai','ff-fang','ff-li','ff-round','ff-serif','ff-mono','sk-spoiler','sk-neon','kaiti-text','sk-whisper','spoiler-blur','mask-fade',
                  'sk-glow','sk-3d','sk-tilt','sk-wide','sk-mono','px-text','inline-stack','sk-stamp'];
 function unwrapKeep(node){
   if(!node || !node.parentNode) return;
@@ -3028,6 +3074,15 @@ var SKIN_FX = `
   mask-image:linear-gradient(90deg,rgba(0,0,0,.42) 0,#000 10%,#000 90%,rgba(0,0,0,.42) 100%)!important;
   cursor:default!important;
 }
+/* ---- 字体族（AO3 用 font-family 实现） ---- */
+#workskin .ff-song{font-family:'Songti SC',SimSun,STSong,serif}
+#workskin .ff-hei{font-family:'PingFang SC','Microsoft YaHei','Heiti SC',sans-serif}
+#workskin .ff-kai{font-family:KaiTi,STKaiti,'Kaiti SC',DFKai-SB,serif}
+#workskin .ff-fang{font-family:FangSong,STFangsong,FangSong_GB2312,serif}
+#workskin .ff-li{font-family:LiSu,STLiti,SimLi,serif}
+#workskin .ff-round{font-family:'Yuanti SC',YouYuan,HYQiHei,sans-serif}
+#workskin .ff-serif{font-family:Georgia,'Times New Roman','Songti SC',serif}
+#workskin .ff-mono{font-family:'Courier New',Consolas,Menlo,monospace}
 /* ---- 旧忆：插叙 / 倒叙块 ---- */
 #workskin .sk-past{
   display:block;margin:1.5em 0;padding:.75em 1.2em .8em;
@@ -3124,6 +3179,7 @@ var SKIN_SET = {};
  'spoiler-box inline-spoiler stack-spoiler kaiti-text ' +
  'san-layer1 san-layer2 san-layer3 super-chaos-box ultra-base ultra-mash ' +
  'spoiler-blur mask-fade sk-3d sk-tilt sk-wide sk-mono px-text ' +
+ 'ff-song ff-hei ff-kai ff-fang ff-li ff-round ff-serif ff-mono ' +
  'retro-mail mail-trigger envelope flap-container flap-diamond wax-seal ' +
  'envelope-text sender address click-hint letter-wrapper letter-paper')
   .split(' ').forEach(function(c){ SKIN_SET[c] = 1; });
@@ -4090,6 +4146,49 @@ applyProfile();
 applyLH(parseFloat(localStorage.getItem('docfmt-lh-v1') || '1.9'));
 applyRS(localStorage.getItem('docfmt-rs-v1') || 'normal');
 loadDB();
+/* ---- 样式库：分类切换 + 搜索 ---- */
+(function(){
+  var bar = document.getElementById('catChips'), q = document.getElementById('catSearch');
+  var cats = Array.prototype.slice.call(document.querySelectorAll('#side .cat'));
+  function chips(){ return Array.prototype.slice.call(bar.querySelectorAll('.chip')); }
+  Array.prototype.slice.call(document.querySelectorAll('#side .cat.on .sec')).forEach(function(sec){ sec.open = true; });
+  if(bar) bar.addEventListener('click', function(e){
+    var b = e.target.closest ? e.target.closest('.chip') : null;
+    if(!b) return;
+    var c = b.dataset.cat;
+    chips().forEach(function(x){ x.classList.toggle('on', x === b); });
+    cats.forEach(function(el){
+      var on = (c === 'all' || el.dataset.cat === c);
+      el.classList.toggle('on', on);
+      if(on) Array.prototype.slice.call(el.querySelectorAll('.sec')).forEach(function(sec){ sec.open = true; });
+    });
+  });
+  if(q) q.addEventListener('input', function(){
+    var v = q.value.trim().toLowerCase();
+    cats.forEach(function(cat){
+      var any = false;
+      Array.prototype.slice.call(cat.querySelectorAll('.sec')).forEach(function(sec){
+        var hit = false;
+        Array.prototype.slice.call(sec.querySelectorAll('.fx')).forEach(function(btn){
+          var m = !v || btn.textContent.toLowerCase().indexOf(v) >= 0;
+          btn.style.display = m ? '' : 'none';
+          if(m) hit = true;
+        });
+        sec.style.display = (hit || !v) ? '' : 'none';
+        if(v && hit) sec.open = true;
+        if(hit || !v) any = true;
+      });
+      cat.style.display = any ? '' : 'none';
+      if(v) cat.classList.toggle('on', any);
+    });
+    if(!v){
+      var on = chips().filter(function(x){ return x.classList.contains('on'); })[0];
+      var c = on ? on.dataset.cat : 'all';
+      cats.forEach(function(el){ el.classList.toggle('on', c === 'all' || el.dataset.cat === c); });
+    }
+  });
+})();
+
 goHome();
 
 })();
