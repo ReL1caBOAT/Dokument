@@ -1638,7 +1638,6 @@ body.mode-read .rsgrp,body.mode-ao3 .rsgrp{display:flex}
         <button class="setbtn" data-exp="html"><i>◧</i><b>HTML · 独立网页</b><small>双击就能看，样式全带</small></button>
         <button class="setbtn" data-exp="ao3"><i>⌘</i><b>AO3 代码 · 看/复制</b><small>只留 AO3 认的标签</small></button>
         <button class="setbtn" data-exp="skin"><i>✦</i><b>皮肤 CSS · 复制</b><small>贴进 Work Skin</small></button>
-        <button class="setbtn" data-exp="backup"><i>⇩</i><b>整站备份 · .json</b><small>所有书稿一起存</small></button>
       </div>
     </div>
     <div class="modal-foot"><button class="btn primary" id="expClose">关闭</button></div>
@@ -4242,7 +4241,6 @@ function pixelToImage(){
       else if(k === 'html') exportHtml();
       else if(k === 'ao3') openModal('ao3');
       else if(k === 'skin') copyText(SKIN_CSS, '皮肤 CSS 已复制，去 AO3 建 Work Skin 粘贴');
-      else if(k === 'backup') exportBackup();
     }, 120);
   });
 })();
