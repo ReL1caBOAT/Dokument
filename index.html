@@ -3944,7 +3944,7 @@ document.getElementById('btnDownload').addEventListener('click', downloadSelf);
 
 if('serviceWorker' in navigator && /^https?:/.test(location.protocol)){
   window.addEventListener('load', function(){
-    navigator.serviceWorker.register('sw.js').catch(function(){});
+    navigator.serviceWorker.register('sw.js').then(function(r){r.update();}).catch(function(){});
   });
 }
 
