@@ -3496,7 +3496,7 @@ document.getElementById('btnCopySrc').addEventListener('click', function(){
 
 /* 皮肤 CSS 按钮 */
 document.getElementById('btnSkin').addEventListener('click', function(){
-  copyText(SKIN_CSS, '皮肤 CSS 已复制，去 AO3 建 Work Skin 粘贴');
+  copySkinCss();
 });
 document.getElementById('btnSkinView').addEventListener('click', function(){ openModal('skin'); });
 document.getElementById('btnSkinHead').addEventListener('click', function(){ openModal('skin'); });
@@ -4221,6 +4221,67 @@ function pixelToImage(){
   }else once();
 }
 
+/* ---- AO3 皮肤清洗：按 AO3 皮肤解析器的白名单过滤，保证一次存得进去 ---- */
+var AO3_PROPS = '-replace|-use-link-source|accelerator|accent-color|align-content|align-items|align-self|alignment-adjust|alignment-baseline|appearance|aspect-ratio|azimuth|baseline-shift|behavior|binding|bookmark-label|bookmark-level|bookmark-target|bottom|box-align|box-direction|box-flex|box-flex-group|box-lines|box-orient|box-pack|box-shadow|box-sizing|caption-side|clear|clip|color|color-profile|color-scheme|content|counter-increment|counter-reset|crop|cue|cue-after|cue-before|cursor|direction|display|dominant-baseline|drop-initial-after-adjust|drop-initial-after-align|drop-initial-before-adjust|drop-initial-before-align|drop-initial-size|drop-initial-value|elevation|empty-cells|fill|filter|fit|fit-position|float|float-offset|font|font-effect|font-emphasize|font-emphasize-position|font-emphasize-style|font-family|font-size|font-size-adjust|font-smooth|font-stretch|font-style|font-variant|font-weight|grid-columns|grid-rows|hanging-punctuation|height|hyphenate-after|hyphenate-before|hyphenate-character|hyphenate-lines|hyphenate-resource|hyphens|icon|image-orientation|image-resolution|ime-mode|include-source|inline-box-align|justify-content|layout-flow|left|letter-spacing|line-break|line-height|line-stacking|line-stacking-ruby|line-stacking-shift|line-stacking-strategy|mark|mark-after|mark-before|marks|marquee-direction|marquee-play-count|marquee-speed|marquee-style|max-height|max-width|min-height|min-width|move-to|nav-down|nav-index|nav-left|nav-right|nav-up|opacity|order|orphans|page|page-policy|phonemes|pitch|pitch-range|play-during|position|presentation-level|punctuation-trim|quotes|rendering-intent|resize|rest|rest-after|rest-before|richness|right|rotation|rotation-point|ruby-align|ruby-overhang|ruby-position|ruby-span|size|speak|speak-header|speak-numeral|speak-punctuation|speech-rate|stress|string-set|stroke|stroke-width|tab-side|table-layout|target|target-name|target-new|target-position|top|unicode-bibi|unicode-bidi|user-select|vertical-align|visibility|voice-balance|voice-duration|voice-family|voice-pitch|voice-pitch-range|voice-rate|voice-stress|voice-volume|volume|white-space|white-space-collapse|widows|width|word-break|word-spacing|word-wrap|writing-mode|z-index'.split('|');
+var AO3_SH = 'background|border|column|cue|flex|font|layer-background|layout-grid|list-style|margin|marker|outline|overflow|padding|page-break|pause|scrollbar|text|transform|transition'.split('|');
+var _propsSet = null, _shRe = null;
+function _ao3Legals(prop){
+  if(!_propsSet){ _propsSet = {}; AO3_PROPS.forEach(function(x){ _propsSet[x] = 1; }); _shRe = new RegExp('(' + AO3_SH.join('|') + ')'); }
+  if(_propsSet[prop]) return true;
+  var m = prop.match(/^-(webkit|moz|ms|o|khtml)-(.+)$/);
+  if(m && _propsSet[m[2]]) return true;
+  if(_shRe.test(prop)) return true;
+  if(/^--[\w-]+$/.test(prop)) return true;
+  return false;
+}
+function _ao3FontOk(value){
+  var v = value.replace(/!important/g, '').trim().toLowerCase();
+  return v.split(',').every(function(f){
+    return /^('?[a-z0-9\- ]+'?|"[a-z0-9\- ]+")$/.test(f.trim());
+  });
+}
+function ao3SkinCss(){
+  var src = SKIN_CSS;
+  var out = [], dropped = {};
+  var blocks = src.split('}');
+  blocks.forEach(function(chunk){
+    var i = chunk.indexOf('{');
+    if(i < 0) return;
+    var head = chunk.slice(0, i).trim();
+    var bodyRaw = chunk.slice(i + 1);
+    if(!head) return;
+    var decls = bodyRaw.split(';'), kept = [];
+    decls.forEach(function(d){
+      var raw = d.trim();
+      if(!raw) return;
+      var c = raw.indexOf(':');
+      if(c < 0) return;
+      var prop = raw.slice(0, c).trim().toLowerCase();
+      var val = raw.slice(c + 1).trim();
+      if(!prop || !val) return;
+      if(!_ao3Legals(prop)){ dropped[prop] = (dropped[prop] || 0) + 1; return; }
+      if(prop === 'font-family' && !_ao3FontOk(val)){
+        var fixed = val.split(',').filter(function(f){
+          return /^('?[a-z0-9\- ]+'?|"[a-z0-9\- ]+")$/i.test(f.trim());
+        }).join(', ');
+        if(!fixed){ dropped['font-family'] = (dropped['font-family'] || 0) + 1; return; }
+        val = fixed;
+      }
+      kept.push('  ' + prop + ': ' + val + ';');
+    });
+    if(!kept.length) return;
+    out.push(head + ' {\n' + kept.join('\n') + '\n}');
+  });
+  return { css: out.join('\n\n') + '\n', dropped: dropped };
+}
+function copySkinCss(){
+  var r = ao3SkinCss();
+  var names = Object.keys(r.dropped);
+  copyText(r.css, names.length
+    ? ('皮肤 CSS 已复制（AO3 不支持的 ' + names.join(' / ') + ' 已自动去掉）')
+    : '皮肤 CSS 已复制，去 AO3 建 Work Skin 粘贴');
+}
+
 /* ---- 导出浮窗 ---- */
 (function(){
   var em = document.getElementById('expModal');
@@ -4240,7 +4301,7 @@ function pixelToImage(){
       else if(k === 'pngphone') exportDocImages('phone');
       else if(k === 'html') exportHtml();
       else if(k === 'ao3') openModal('ao3');
-      else if(k === 'skin') copyText(SKIN_CSS, '皮肤 CSS 已复制，去 AO3 建 Work Skin 粘贴');
+      else if(k === 'skin') copySkinCss();
     }, 120);
   });
 })();
@@ -4250,7 +4311,11 @@ function exportAo3Txt(){
   if(!editor || !editor.textContent.trim()){ toast('这篇还是空的'); return; }
   var title = (cur && cur.title) ? cur.title : '未命名';
   var body = toAo3();
-  var skin = SKIN_CSS;
+  var skinRes = ao3SkinCss();
+  var skin = skinRes.css;
+  var skinNote = Object.keys(skinRes.dropped).length
+    ? '（已自动去掉 AO3 不支持的效果：' + Object.keys(skinRes.dropped).join('、') + '，其余照常生效）'
+    : '';
   var L = [];
   L.push('《' + title + '》');
   L.push('导出于 ' + new Date().toLocaleString('zh-CN'));
@@ -4285,7 +4350,7 @@ function exportAo3Txt(){
   L.push('');
   L.push('');
   L.push('==================================================');
-  L.push('第二部分 · 作品皮肤 CSS（粘到 AO3 的 Work Skin，建一次就够）');
+  L.push('第二部分 · 作品皮肤 CSS（粘到 AO3 的 Work Skin，建一次就够）' + skinNote);
   L.push('==================================================');
   L.push('');
   L.push(skin);
