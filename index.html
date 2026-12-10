@@ -1032,15 +1032,13 @@ details.sec[open]{padding-bottom:10px}
 .tb.lh em{font-style:normal;font-size:11px;margin-left:3px;opacity:.75}
 .tb.rs{font-weight:600}
 .tb.rs.on{background:var(--accent);color:#fff;border-color:transparent;box-shadow:0 6px 14px -8px var(--accent)}
-#readGrp{display:none}
-@media(min-width:901px){
-  body.mode-read .toolbar,body.mode-ao3 .toolbar{display:flex!important}
-  body.mode-read .toolbar>.grp:not(#readGrp),
-  body.mode-read .toolbar>.sep,
-  body.mode-ao3 .toolbar>.grp:not(#readGrp),
-  body.mode-ao3 .toolbar>.sep{display:none!important}
-  body.mode-read #readGrp,body.mode-ao3 #readGrp{display:flex;margin-left:auto}
-}
+/* 阅读样式：紧贴模式切换右边的小胶囊 */
+.rsgrp{display:none;align-items:center;gap:4px;margin-left:8px}
+body.mode-read .rsgrp,body.mode-ao3 .rsgrp{display:flex}
+.rsm{height:26px;padding:0 10px;border-radius:9px;border:1px solid var(--stroke2);background:rgba(255,255,255,.55);
+  color:var(--ink2);font:inherit;font-size:11.5px;letter-spacing:.02em;cursor:pointer;transition:.16s}
+.rsm:hover{background:#fff;color:var(--ink)}
+.rsm.on{background:var(--accent);border-color:transparent;color:#fff;box-shadow:0 6px 14px -8px var(--accent)}
 .subtitle{font-style:normal;outline:none;border-bottom:1px dashed transparent;padding:0 2px;cursor:text}
 .subtitle:hover,.subtitle:focus{border-bottom-color:var(--line);color:var(--ink)}
 #editor i,#editor em{font-style:italic}
@@ -1136,6 +1134,11 @@ details.sec[open]{padding-bottom:10px}
     <button data-mode="read">阅读</button>
     <button data-mode="ao3">AO3 预览</button>
   </div>
+  <div class="rsgrp" id="readGrp">
+    <button class="rsm" data-rs="tight">紧凑</button>
+    <button class="rsm on" data-rs="normal">标准</button>
+    <button class="rsm" data-rs="loose">宽松</button>
+  </div>
   <div class="stat" id="stat">0 字</div>
   <div class="acts">
     <button class="btn ao3" id="btnAo3">复制 AO3 全文</button>
@@ -1204,12 +1207,6 @@ details.sec[open]{padding-bottom:10px}
       <button class="tb wide" id="btnIndentLess" title="减少缩进">⇤</button>
       <button class="tb wide" id="btnIndentMore" title="增加缩进">⇥</button>
       <button class="tb wide lh" id="btnLineH" title="行距"><i>↕</i><em id="lhVal">1.9</em></button>
-    </div>
-    <div class="sep readsep"></div>
-    <div class="grp readgrp" id="readGrp">
-      <button class="tb wide rs" data-rs="tight">紧凑</button>
-      <button class="tb wide rs on" data-rs="normal">标准</button>
-      <button class="tb wide rs" data-rs="loose">宽松</button>
     </div>
   </div>
 
@@ -2562,10 +2559,10 @@ function applyRS(k){
     '#view{font-size:' + cfg.view + '!important;line-height:' + cfg.lh + '!important}' +
     '#workskin{font-size:' + cfg.view + '!important;line-height:' + (parseFloat(cfg.lh) - .25).toFixed(2) + '!important}' +
     'body.mode-read .paper,body.mode-ao3 .paper{padding:' + cfg.pad + '!important}';
-  document.querySelectorAll('.rs').forEach(function(b){ b.classList.toggle('on', b.dataset.rs === k); });
+  document.querySelectorAll('.rsm').forEach(function(b){ b.classList.toggle('on', b.dataset.rs === k); });
   try{ localStorage.setItem('docfmt-rs-v1', k); }catch(e){}
 }
-document.querySelectorAll('.rs').forEach(function(b){
+document.querySelectorAll('.rsm').forEach(function(b){
   b.addEventListener('click', function(){ applyRS(b.dataset.rs); });
 });
 
