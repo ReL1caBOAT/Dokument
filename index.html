@@ -1340,6 +1340,11 @@ details.sec[open]{padding-bottom:10px}
         <button class="fx" data-skin="stamp"><b>印</b>红章</button>
         <button class="fx" data-act="floor"><b>＋</b>论坛楼层</button>
       </div>
+      <div class="grid g2" style="margin-top:6px">
+        <button class="fx" data-act="msgLeft"><b>←</b>加收信人</button>
+        <button class="fx" data-act="msgRight"><b>→</b>加发信人</button>
+      </div>
+      <div class="hint">先把光标放进聊天气泡或模拟对话里，再点「加收信人 / 加发信人」，会在对应一侧长出新气泡，名字和内容都能直接改。</div>
       <div class="hint">浮窗在编辑器里是常显的（方便改字），到 AO3 上才变成悬停/点击展开；复古信封点开是整张信纸。</div>
     </details>
 
@@ -2235,6 +2240,49 @@ function addForumFloor(){
   }
 }
 
+/* 聊天：在指定一侧加一条气泡 */
+function addChatMsg(side){
+  var chat = null;
+  var r = (typeof getRange === 'function') ? getRange() : null;
+  if(r){
+    var node = r.startContainer;
+    if(node.nodeType === 3) node = node.parentNode;
+    chat = (node.closest ? node.closest('.sk-chat') : null);
+  }
+  if(!chat){
+    var all = editor.querySelectorAll('.sk-chat');
+    if(all.length) chat = all[all.length - 1];
+  }
+  if(!chat){
+    chat = document.createElement('div');
+    chat.className = 'sk-chat';
+    insertAfterBlockEl(chat);
+  }
+  var row = document.createElement('div');
+  row.className = 'sk-row ' + side;
+  var who = document.createElement('span');
+  who.className = 'sk-who';
+  who.textContent = (side === 'left' ? '收信人' : '发信人');
+  var msg = document.createElement('span');
+  msg.className = 'sk-msg ' + side;
+  msg.textContent = '在这里写这一句';
+  row.appendChild(who); row.appendChild(msg);
+  chat.appendChild(row);
+
+  save();
+  toast(side === 'left' ? '已加一条收信人（左边）' : '已加一条发信人（右边）');
+  var rg = document.createRange();
+  rg.selectNodeContents(msg);
+  var sel = window.getSelection(); sel.removeAllRanges(); sel.addRange(rg);
+}
+
+function insertAfterBlockEl(el){
+  var r = ensureCaret();
+  var b = blockOf(r.startContainer);
+  if(b && b.parentNode) b.parentNode.insertBefore(el, b.nextSibling);
+  else editor.appendChild(el);
+}
+
 function insertSkin(id){
   if(id === 'inlinespoiler'){ inlineSpoiler(); return; }
   var d = SKIN_DEF[id];
@@ -2816,6 +2864,8 @@ side.addEventListener('click', function(e){
       case 'div3': insertAfterBlock('<p align="center">————　————</p>'); break;
       case 'div4': insertAfterBlock('<p align="center">·　·　·　·　·</p>'); break;
       case 'floor': addForumFloor(); break;
+      case 'msgLeft': addChatMsg('left'); break;
+      case 'msgRight': addChatMsg('right'); break;
     }
   }
 });
