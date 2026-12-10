@@ -1403,11 +1403,12 @@ body.mode-read .rsgrp,body.mode-ao3 .rsgrp{display:flex}
         <button class="fx" data-skin="spoilerbar2"><b>▩</b>黑条·整段</button>
         <button class="fx" data-skin="blur"><b>◍</b>模糊·悬停清晰</button>
         <button class="fx" data-skin="gradblur"><b>◑</b>渐糊·左糊右清</button>
+        <button class="fx" data-skin="gradblur2"><b>◐</b>渐糊·左清右糊</button>
         <button class="fx" data-skin="maskfade"><b>▨</b>边缘淡出</button>
         <button class="fx" data-skin="stack"><b>真</b>真相块</button>
         <button class="fx" data-skin="spoilerfold"><b>▸</b>剧透折叠</button>
       </div>
-      <div class="hint">「黑条·行内」贴着句子走，不换行；「模糊」整块一样糊；「渐糊」左边最糊、往右一格比一格清楚，鼠标移上去整句变清；边缘淡出把两头化开。</div>
+      <div class="hint">「黑条·行内」贴着句子走，不换行；「模糊」整块一样糊；「渐糊」有两种方向：左糊右清 / 左清右糊，逐字渐变，鼠标移上去整句变清；边缘淡出把两头化开。</div>
     </details>
 
     <details class="sec">
@@ -2058,13 +2059,14 @@ function sanitizeInline(html){
   return tmp.innerHTML;
 }
 
-/* 渐进模糊：把选中这句按字数切成 5 段，左糊右清 */
-function buildGradBlur(text){
+/* 渐进模糊：逐字分 6 档；rev 为 true 时反过来（左清右糊） */
+function buildGradBlur(text, rev){
   var wrap = document.createElement('span');
   wrap.className = 'sk-gb';
   var n = 6, total = text.length;
   for(var i = 0; i < total; i++){
     var lv = Math.min(n, Math.floor(i / total * n) + 1);
+    if(rev) lv = n + 1 - lv;
     var sp = document.createElement('span');
     sp.className = 'gb' + lv;
     sp.textContent = text.charAt(i);
@@ -2072,7 +2074,7 @@ function buildGradBlur(text){
   }
   return wrap;
 }
-function applyGradBlur(){
+function applyGradBlur(rev){
   var r = getRange();
   if(!r || r.collapsed){ toast('先选中要模糊的那句话'); return false; }
   var blks = selectedBlocks(r);
@@ -2087,7 +2089,7 @@ function applyGradBlur(){
       var txt = part.toString();
       if(!txt.trim()) continue;
       part.deleteContents();
-      part.insertNode(buildGradBlur(txt));
+      part.insertNode(buildGradBlur(txt, rev));
     }catch(e){}
   }
   save();
@@ -2096,7 +2098,8 @@ function applyGradBlur(){
 }
 
 function applySkinSel(id){
-  if(id === 'gradblur') return applyGradBlur();
+  if(id === 'gradblur') return applyGradBlur(false);
+  if(id === 'gradblur2') return applyGradBlur(true);
   var r = selRange(); if(!r) return false;
   var d = SKIN_DEF[id]; if(!d) return false;
   if(d.wrap){                             /* 行内皮肤：多段时逐段包 */
@@ -2365,6 +2368,12 @@ var SKIN_DEF = {
     '<span class="gb1">声</span><span class="gb1">音</span><span class="gb2">变</span>' +
     '<span class="gb3">得</span><span class="gb4">越</span><span class="gb5">来</span>' +
     '<span class="gb6">越远</span></span>。</p>' },
+
+  gradblur2: { wrap: 'sk-gb', tip: '已加渐进模糊，悬停变清楚', html:
+    '<p>那句话他听得清清楚楚，<span class="sk-gb">' +
+    '<span class="gb6">只</span><span class="gb5">是</span><span class="gb4">越</span>' +
+    '<span class="gb3">往</span><span class="gb2">后</span><span class="gb1">面越</span>' +
+    '<span class="gb1">听不</span><span class="gb1">清了</span></span>。</p>' },
 
   spoilerbar: { wrap: 'sk-spoiler', tip: '已加黑条，悬停显形', html:
     '<p>他把那句话咽了回去：<span class="sk-spoiler">灯塔下面埋着东西</span>。</p>' },
