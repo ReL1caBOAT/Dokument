@@ -1,4 +1,4 @@
-const CACHE = 'dokument-v1';
+const CACHE = 'dokument-v2';
 const ASSETS = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', (e) => {
@@ -22,8 +22,9 @@ self.addEventListener('fetch', (e) => {
 
   const isDoc = req.mode === 'navigate' || /\.html?$/.test(url.pathname) || url.pathname.endsWith('/');
   if (isDoc) {
+    // 页面永远先走网络，且绕过 HTTP 缓存，保证一打开就是最新版本
     e.respondWith(
-      fetch(req)
+      fetch(req, { cache: 'no-store' })
         .then((res) => {
           const copy = res.clone();
           caches.open(CACHE).then((c) => c.put(req, copy)).catch(() => {});
@@ -34,14 +35,17 @@ self.addEventListener('fetch', (e) => {
     return;
   }
 
+  // 静态资源：先给缓存，同时后台静默更新
   e.respondWith(
     caches.match(req, { ignoreSearch: true }).then((cached) => {
-      if (cached) return cached;
-      return fetch(req).then((res) => {
-        const copy = res.clone();
-        caches.open(CACHE).then((c) => c.put(req, copy)).catch(() => {});
-        return res;
-      });
+      const net = fetch(req)
+        .then((res) => {
+          const copy = res.clone();
+          caches.open(CACHE).then((c) => c.put(req, copy)).catch(() => {});
+          return res;
+        })
+        .catch(() => cached);
+      return cached || net;
     })
   );
 });
