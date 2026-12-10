@@ -1017,6 +1017,18 @@ details.sec[open]{padding-bottom:10px}
         box-shadow:0 14px 34px rgba(31,48,88,.10)}
   #btnMark,#btnCloseMark{display:none!important}
 }
+/* 阅读 / AO3 预览：书签同样常驻左栏，不再压在上面 */
+@media(min-width:1241px){
+  body.mode-read .shell,body.mode-ao3 .shell{grid-template-columns:18.5% minmax(0,1fr)!important}
+  body.mode-read #mark,body.mode-ao3 #mark{display:flex!important;position:relative;left:auto;top:auto;bottom:auto;
+    width:auto;max-width:none;border-radius:18px;border:1px solid var(--stroke2);box-shadow:0 14px 34px rgba(31,48,88,.10)}
+}
+#editor i,#editor em{font-style:italic}
+#editor u{text-decoration:underline;text-underline-offset:2px}
+#editor s,#editor strike,#editor del{text-decoration:line-through}
+#editor sup{vertical-align:super;font-size:.75em;line-height:0}
+#editor sub{vertical-align:sub;font-size:.75em;line-height:0}
+#editor b,#editor strong{font-weight:700}
 </style></head>
 <body data-theme="mist" data-font="sans">
 <div class="blobs"><i class="blob b1"></i><i class="blob b2"></i><i class="blob b3"></i></div>
@@ -1591,10 +1603,56 @@ function unwrap(el){
 /* ============ 命令 ============ */
 try{ document.execCommand('styleWithCSS', false, false); }catch(e){}
 
+var FMT_TAG={bold:'b',italic:'i',underline:'u',strikeThrough:'s',superscript:'sup',subscript:'sub'};
+var FMT_LOOK={bold:'b,strong',italic:'i,em',underline:'u',strikeThrough:'s,strike,del',superscript:'sup',subscript:'sub'};
+var FMT_DEMO={
+  bold:'<p>这句话是<b>加粗</b>的。</p>',
+  italic:'<p>这句话里有一段<i>斜体</i>。</p>',
+  underline:'<p>这句话里有一段<u>下划线</u>。</p>',
+  strikeThrough:'<p>这句话里有一段<s>删除线</s>。</p>',
+  superscript:'<p>E = mc<sup>2</sup>　上标常用来做脚注<sup>[1]</sup>。</p>',
+  subscript:'<p>H<sub>2</sub>O 和 CO<sub>2</sub> 里的数字是下标。</p>'
+};
+
+/* 用真实标签包住选区（<i><u><s><sup><sub><b>），AO3 全都认 */
+function toggleTag(tag, look){
+  var r = getRange();
+  if(!r || r.collapsed) return false;
+  if(spansBlocks(r)){ toast('一次只能处理同一段落里的文字'); return true; }
+  var host = r.commonAncestorContainer;
+  if(host.nodeType === 3) host = host.parentNode;
+  var up = host.closest(look || tag);
+  if(up && editor.contains(up) && up.textContent.trim() === r.toString().trim()){
+    unwrap(up); save(); return true;
+  }
+  var el = document.createElement(tag);
+  el.appendChild(r.extractContents());
+  r.insertNode(el);
+  var nr = document.createRange();
+  nr.selectNodeContents(el);
+  var sel = window.getSelection();
+  sel.removeAllRanges(); sel.addRange(nr);
+  save();
+  return true;
+}
+
 function cmd(c){
-  editor.focus();
-  ensureCaret();
+  var tag = FMT_TAG[c], r = getRange();
+  if(tag && r && !r.collapsed){ toggleTag(tag, FMT_LOOK[c]); syncToolbar(); return; }
+  var before = editor.innerHTML;
+  editor.focus(); ensureCaret();
   try{ document.execCommand(c, false, null); }catch(e){}
+  if(tag && editor.innerHTML === before){
+    /* 浏览器不支持这个命令：自己插一个空标签，接着打字就带着效果 */
+    var rr = getRange();
+    if(rr){
+      var el = document.createElement(tag);
+      rr.insertNode(el);
+      var nr2 = document.createRange();
+      nr2.setStart(el, 0); nr2.collapse(true);
+      var s2 = window.getSelection(); s2.removeAllRanges(); s2.addRange(nr2);
+    }
+  }
   syncToolbar(); save();
 }
 
@@ -1664,6 +1722,107 @@ function applyFx(cls){
   var sel = window.getSelection();
   sel.removeAllRanges(); sel.addRange(nr);
   save();
+}
+
+/* ===== 选区 → 直接套用效果（不再插入参考示例） ===== */
+function selRange(){ var r = getRange(); return (r && !r.collapsed) ? r : null; }
+function selInner(){
+  var r = getRange(); if(!r) return '';
+  var w = document.createElement('div');
+  w.appendChild(r.cloneContents());
+  return w.innerHTML;
+}
+/* 把当前段落拆成「前半 + 组件 + 后半」，组件替换整段 */
+function componentAroundSelection(html){
+  var r = getRange();
+  if(!r || r.collapsed) return false;
+  var block = blockOf(r.startContainer);
+  if(!block || !block.parentNode){ toast('先把光标放进正文'); return true; }
+  var tag = (block.tagName || 'P').toLowerCase();
+  if(!/^(p|h[1-6]|div|li|blockquote|center)$/.test(tag)) tag = 'p';
+
+  var pre = document.createRange();
+  pre.selectNodeContents(block);
+  try{ pre.setEnd(r.startContainer, r.startOffset); }catch(e){ return false; }
+  var beforeFrag = pre.extractContents();
+  r.extractContents();
+  var afterRange = document.createRange();
+  afterRange.selectNodeContents(block);
+  var afterFrag = afterRange.extractContents();
+
+  var holder = document.createElement('div');
+  holder.innerHTML = html;
+  var frag = document.createDocumentFragment();
+  if(beforeFrag.textContent.trim() || beforeFrag.querySelector('*')){
+    var p1 = document.createElement(tag); p1.appendChild(beforeFrag); frag.appendChild(p1);
+  }
+  while(holder.firstChild) frag.appendChild(holder.firstChild);
+  if(afterFrag.textContent.trim() || afterFrag.querySelector('*')){
+    var p2 = document.createElement(tag); p2.appendChild(afterFrag); frag.appendChild(p2);
+  }
+  block.parentNode.replaceChild(frag, block);
+  save();
+  toast('已套用到所选文字');
+  return true;
+}
+
+/* 块级皮肤：把选中的句子放进组件内容位 */
+var SKIN_SLOT = {
+  forum:'.fp-content', typing:'.sk-type', crt:'.sk-crt', stamp:'.sk-stamp',
+  madness:'.madness', retromail:'.letter-paper'
+};
+var SKIN_TPL = {
+  chat:function(s){ return '<div class="sk-chat"><span class="sk-msg left">' + s + '</span></div>'; },
+  letter:function(s){
+    return '<p>桌上压着一封信。</p><p><span class="lt-wrap"><a class="lt" href="#l1" name="l1">〔拆开〕</a>' +
+      '<span class="lt-card"><span class="lt-to">给 ——：</span>' + s +
+      '<span class="lt-sign">—— 寄信人</span></span></span></p>';
+  },
+  spoilerbar2:function(s){ return '<details class="spoiler-box"><summary>████ 点开看 ████</summary><p>' + s + '</p></details>'; },
+  spoilerfold:function(s){ return '<details><summary>剧透 · 点开看</summary><p>' + s + '</p></details>'; },
+  stack:function(s){ return '<details class="stack-spoiler"><summary>███████ 点击展开真相 ███████</summary>' + s + '</details>'; },
+  chaos:function(s){ return '<div class="super-chaos-box"><p><b class="ultra-base">' + s + '</b></p></div>'; },
+  madinline:function(s){
+    return '<p><span class="inline-stack"><span class="black-text">' + s + '</span>' +
+      '<span class="red-text">' + s + '</span></span></p>';
+  }
+};
+function applySkinSel(id){
+  var r = selRange(); if(!r) return false;
+  if(spansBlocks(r)){ toast('一次只能处理同一段里的文字'); return true; }
+  var d = SKIN_DEF[id]; if(!d) return false;
+  if(d.wrap) return false;               /* 纯行内皮肤交给 insertSkin 包 span */
+  var s = selInner();
+  var html = null;
+  if(SKIN_TPL[id]) html = SKIN_TPL[id](s);
+  else if(SKIN_SLOT[id]){
+    var holder = document.createElement('div');
+    holder.innerHTML = d.html;
+    var slot = holder.querySelector(SKIN_SLOT[id]);
+    if(!slot) return false;
+    slot.innerHTML = s;
+    html = holder.innerHTML;
+  }
+  if(!html) return false;
+  return componentAroundSelection(html);
+}
+
+/* 文章模板：选中句子就把它放进模板正文位 */
+var TPL_SEL = {
+  chat:function(s){ return '<div class="sk-chat"><span class="sk-msg left">' + s + '</span></div>'; },
+  letter:function(s){
+    return '<p align="right">2026 年 12 月 10 日</p><p>亲爱的 ——</p><p>' + s + '</p><p align="right">你的 ——</p>';
+  },
+  note:function(s){ return '<h6>作者注</h6><p><small>' + s + '</small></p>'; },
+  divider:function(s){
+    return '<p align="center">*　*　*</p><p>' + s + '</p><p align="center">*　*　*</p>';
+  }
+};
+function applyTplSel(k){
+  var r = selRange(); if(!r) return false;
+  if(spansBlocks(r)){ toast('一次只能处理同一段里的文字'); return true; }
+  if(!TPL_SEL[k]) return false;
+  return componentAroundSelection(TPL_SEL[k](selInner()));
 }
 
 /* 颜色 */
@@ -2074,10 +2233,19 @@ function insertTpl(k){
 
 /* ============ 工具条同步 ============ */
 function syncToolbar(){
+  var look = FMT_LOOK || {};
   ['bold','italic','underline','strikeThrough','superscript','subscript'].forEach(function(c){
     var btns = document.querySelectorAll('[data-cmd="' + c + '"]');
     var on = false;
-    try{ on = document.queryCommandState(c); }catch(e){}
+    var r = (typeof getRange === 'function') ? getRange() : null;
+    if(r && look[c]){
+      var n = r.startContainer;
+      if(n.nodeType === 3) n = n.parentNode;
+      var up = n.closest ? n.closest(look[c]) : null;
+      on = !!(up && editor.contains(up));
+    }else{
+      try{ on = document.queryCommandState(c); }catch(e){}
+    }
     for(var i=0;i<btns.length;i++) btns[i].classList.toggle('on', !!on);
   });
 }
@@ -2102,11 +2270,11 @@ editor.addEventListener('keydown', function(e){
 });
 
 /* 工具条按钮 */
-document.querySelectorAll('[data-cmd]').forEach(function(b){
+document.querySelectorAll('.tb[data-cmd]').forEach(function(b){
   b.addEventListener('mousedown', function(e){ e.preventDefault(); });
   b.addEventListener('click', function(){ cmd(b.getAttribute('data-cmd')); });
 });
-document.querySelectorAll('[data-align]').forEach(function(b){
+document.querySelectorAll('.tb[data-align]').forEach(function(b){
   b.addEventListener('mousedown', function(e){ e.preventDefault(); });
   b.addEventListener('click', function(){ setAlign(b.getAttribute('data-align')); });
 });
@@ -2500,20 +2668,40 @@ side.addEventListener('click', function(e){
     return;
   }
 
-  if(b.dataset.cmd){ cmd(b.dataset.cmd); return; }
+  if(b.dataset.cmd){
+    var tg = FMT_TAG[b.dataset.cmd], sr = getRange();
+    if(tg && (!sr || sr.collapsed)){
+      insertAfterBlock(FMT_DEMO[b.dataset.cmd] || '<p>效果示例</p>');
+      toast('没选中文字，先放个示例；选中句子再点就直接套用');
+      return;
+    }
+    cmd(b.dataset.cmd); return;
+  }
 
-  if(b.dataset.skin){ insertSkin(b.dataset.skin); return; }
+  if(b.dataset.skin){ if(!applySkinSel(b.dataset.skin)) insertSkin(b.dataset.skin); return; }
 
   if(b.dataset.fx){ applyFx(b.dataset.fx); return; }
 
-  if(b.dataset.tpl){ insertTpl(b.dataset.tpl); return; }
+  if(b.dataset.tpl){ if(!applyTplSel(b.dataset.tpl)) insertTpl(b.dataset.tpl); return; }
 
   if(b.dataset.ao3){
-    var k = b.dataset.ao3;
-    if(k === 'spoiler'){ insertAfterBlock('<details><summary>剧透 · 点开看</summary><p>被藏起来的那句话写在这里。</p></details>'); }
-    else if(k === 'typewriter'){ wrapPre(); }
-    else if(k === 'huge'){ wrapTag('big', false); wrapTag('big', false); }
-    else if(k === 'tiny'){ wrapTag('small', false); }
+    var k = b.dataset.ao3, hasSel = !!selRange();
+    if(k === 'spoiler'){
+      if(hasSel) componentAroundSelection('<details><summary>剧透 · 点开看</summary><p>' + selInner() + '</p></details>');
+      else insertAfterBlock('<details><summary>剧透 · 点开看</summary><p>被藏起来的那句话写在这里。</p></details>');
+    }
+    else if(k === 'typewriter'){
+      if(hasSel) componentAroundSelection('<div class="sk-type">' + selInner() + '</div>');
+      else insertAfterBlock('<div class="sk-type">19:40 灯塔值班记录\n　　第 7 天　无异常\n　　潮位：1.2m ▍</div>');
+    }
+    else if(k === 'huge'){
+      if(hasSel){ wrapTag('big', false); wrapTag('big', false); }
+      else insertAfterBlock('<p><big><big>超大强调的一行字</big></big></p>');
+    }
+    else if(k === 'tiny'){
+      if(hasSel) wrapTag('small', false);
+      else insertAfterBlock('<p><small>脚注一样的小字</small></p>');
+    }
     else if(k === 'blank'){ insertAfterBlock('<p><br></p>'); }
     else if(k === 'poem'){ setAlign('center'); }
     return;
