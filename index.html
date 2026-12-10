@@ -1239,7 +1239,6 @@ body.mode-read .rsgrp,body.mode-ao3 .rsgrp{display:flex}
     <button class="btn primary" id="btnExport">导出</button>
     <button class="btn" id="btnMark">书签</button>
     <button class="btn" id="btnSide">样式库</button>
-    <button class="btn gear2" id="btnAppear2" title="设置">⚙</button>
   </div>
 </header>
 
@@ -4110,7 +4109,6 @@ function applyProfile(){
 var setModal = document.getElementById('setModal');
 function openSettings(){ setModal.classList.add('on'); }
 document.getElementById('btnSettings').addEventListener('click', openSettings);
-document.getElementById('btnAppear2').addEventListener('click', openSettings);
 document.getElementById('setDone').addEventListener('click', function(){ setModal.classList.remove('on'); });
 setModal.addEventListener('click', function(e){ if(e.target === setModal) setModal.classList.remove('on'); });
 document.addEventListener('keydown', function(e){
