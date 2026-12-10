@@ -17,6 +17,11 @@
 <link rel="stylesheet" href="https://fontsapi.zeoseven.com/570/main/result.css">
 <link rel="stylesheet" href="https://miaoda.feishu.cn/fonts/css2?family=Noto+Serif+SC:wght@400;600;700&family=Noto+Sans+SC:wght@300;400;500;700&family=DotGothic16&display=swap">
 <style>
+@font-face{
+  font-family:'Fusion Pixel';
+  src:url('fusion-pixel.woff2') format('woff2');
+  font-display:swap;
+}
 /* ================= 基础 ================= */
 *{box-sizing:border-box;margin:0;padding:0}
 :root{
@@ -1365,9 +1370,10 @@ body.mode-read .rsgrp,body.mode-ao3 .rsgrp{display:flex}
         <button class="fx" data-skin="ff-round"><b style="font-family:'Yuanti SC',YouYuan,sans-serif">圆</b>圆体</button>
         <button class="fx" data-skin="ff-serif"><b style="font-family:Georgia,'Times New Roman',serif">Serif</b>英文衬线</button>
         <button class="fx" data-skin="ff-mono"><b style="font-family:'Courier New',Consolas,monospace">Mono</b>英文等宽</button>
-        <button class="fx" data-skin="ff-pixel"><b style="font-family:'Zpix','DotGothic16',monospace">▦</b>像素字</button>
+        <button class="fx" data-skin="ff-pixel"><b style="font-family:'Fusion Pixel','Zpix',monospace">▦</b>像素字</button>
+        <button class="fx" data-act="pximg"><b>⇩</b>像素段→图片</button>
       </div>
-      <div class="hint">选中要换的那一段（或一句）再点，只改这一段，不动别处；同一篇里可以混着用。AO3 上靠 Work Skin 的 font-family 实现，读者设备没有同款字体会回退到最接近的系统字体。「像素字」要设备上装了 Zpix / 点阵字体才是真像素，否则退回等宽。</div>
+      <div class="hint">选中要换的那一段（或一句）再点，只改这一段，不动别处。AO3 的 Work Skin 不能加载字体文件，所以「像素字」只能靠读者设备上的字体：本站内已内嵌像素字体（编辑台／预览一定是真像素）；想把像素效果 100% 送到 AO3，选中那段点「像素段→图片」，导出 PNG，传图床后在正文用 img 贴上去。</div>
     </details>
     <details class="sec">
       <summary class="sec-h">字形效果 <em>选中即套用</em><span class="tag">AO3</span><i class="chev" aria-hidden="true"></i></summary>
@@ -3084,7 +3090,7 @@ var SKIN_FX = `
 #workskin .ff-round{font-family:'Yuanti SC',YouYuan,HYQiHei,sans-serif}
 #workskin .ff-serif{font-family:Georgia,'Times New Roman','Songti SC',serif}
 #workskin .ff-mono{font-family:'Courier New',Consolas,Menlo,monospace}
-#workskin .ff-pixel{font-family:"Zpix","Fusion Pixel 12px Mono latin","DotGothic16","MS Gothic","MS PGothic",monospace;letter-spacing:.055em;line-height:1.85}
+#workskin .ff-pixel{font-family:"Fusion Pixel","Zpix","Fusion Pixel 12px Mono latin","DotGothic16","MS Gothic","MS PGothic",monospace;letter-spacing:.055em;line-height:1.85}
 /* ---- 旧忆：插叙 / 倒叙块 ---- */
 #workskin .sk-past{
   display:block;margin:1.5em 0;padding:.75em 1.2em .8em;
@@ -3407,6 +3413,7 @@ side.addEventListener('click', function(e){
       case 'div3': insertAfterBlock('<p align="center">————　————</p>'); break;
       case 'div4': insertAfterBlock('<p align="center">·　·　·　·　·</p>'); break;
       case 'floor': addForumFloor(); break;
+      case 'pximg': pixelToImage(); break;
       case 'msgLeft': addChatMsg('left'); break;
       case 'msgRight': addChatMsg('right'); break;
       case 'lineA': addChatLine('a'); break;
@@ -4148,6 +4155,53 @@ applyProfile();
 applyLH(parseFloat(localStorage.getItem('docfmt-lh-v1') || '1.9'));
 applyRS(localStorage.getItem('docfmt-rs-v1') || 'normal');
 loadDB();
+/* 把选中的像素段落画成 PNG，供 AO3 用 img 贴图 */
+function pixelToImage(){
+  var r = liveRange();
+  if(!r || r.collapsed){ toast('先选中要转成图片的那段文字'); return; }
+  var text = r.toString().replace(/\u00a0/g,' ').trim();
+  if(!text){ toast('选区里没有文字'); return; }
+  var FS = 32, LH = Math.round(FS * 1.7), PAD = 26, MAXW = 760;
+  var meas = document.createElement('canvas').getContext('2d');
+  var fontStr = FS + 'px "Fusion Pixel","Zpix",monospace';
+  function wrap(){
+    meas.font = fontStr;
+    var lines = [], cur = '';
+    for(var i = 0; i < text.length; i++){
+      var ch = text[i];
+      if(ch === '\n'){ lines.push(cur); cur = ''; continue; }
+      var t = cur + ch;
+      if(meas.measureText(t).width > MAXW && cur){ lines.push(cur); cur = ch; }
+      else cur = t;
+    }
+    if(cur) lines.push(cur);
+    return lines.length ? lines : [text];
+  }
+  function draw(){
+    var lines = wrap();
+    var w = MAXW + PAD * 2, h = lines.length * LH + PAD * 2;
+    var scale = 2;
+    var c = document.createElement('canvas');
+    c.width = w * scale; c.height = h * scale;
+    var ctx = c.getContext('2d');
+    ctx.scale(scale, scale);
+    ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, w, h);
+    ctx.fillStyle = '#15171b'; ctx.font = fontStr; ctx.textBaseline = 'top';
+    lines.forEach(function(ln, i){ ctx.fillText(ln, PAD, PAD + i * LH); });
+    var a = document.createElement('a');
+    a.download = '像素段落.png';
+    a.href = c.toDataURL('image/png');
+    document.body.appendChild(a); a.click(); a.remove();
+    toast('图片已存成「像素段落.png」：传到图床，在 AO3 正文用 img 贴进去');
+  }
+  var done = false;
+  function once(){ if(done) return; done = true; draw(); }
+  if(document.fonts && document.fonts.load){
+    document.fonts.load(fontStr).then(once, once);
+    setTimeout(once, 900);
+  }else once();
+}
+
 /* ---- 样式库：分类切换 + 搜索 ---- */
 (function(){
   var bar = document.getElementById('catChips'), q = document.getElementById('catSearch');
