@@ -15,6 +15,7 @@
 <link rel="apple-touch-icon" href="icon-192.png">
 <link rel="preconnect" href="https://miaoda.feishu.cn">
 <link rel="stylesheet" href="https://fontsapi.zeoseven.com/570/main/result.css">
+<script defer src="https://cdn.jsdelivr.net/npm/html-to-image@1.11.11/dist/html-to-image.min.js"></script>
 <link rel="stylesheet" href="https://miaoda.feishu.cn/fonts/css2?family=Noto+Serif+SC:wght@400;600;700&family=Noto+Sans+SC:wght@300;400;500;700&family=DotGothic16&display=swap">
 <style>
 @font-face{
@@ -1571,6 +1572,7 @@ body.mode-read .rsgrp,body.mode-ao3 .rsgrp{display:flex}
           <button class="setbtn" id="btnDownload"><i>⬇</i><b>下载 HTML</b><small>连稿子一起带走</small></button>
           <button class="setbtn" id="btnExportAll"><i>⇩</i><b>导出备份</b><small>存成 .json</small></button>
           <button class="setbtn" id="btnImportAll"><i>⇧</i><b>导入备份</b><small>从 .json 恢复</small></button>
+          <button class="setbtn" id="btnPngDoc"><i>▤</i><b>整篇 → 图片</b><small>15 行一张，特效全展开</small></button>
         </div>
         <input type="file" id="bkFile" accept=".json,application/json" hidden>
         <div class="tip">备份含全部稿子、笔记、个人签与外观；导入会覆盖这台设备上的现有内容。</div>
@@ -4201,6 +4203,173 @@ function pixelToImage(){
     setTimeout(once, 900);
   }else once();
 }
+
+/* ---- 整篇导出图片：15 行一张，点开才显形的特效一律展开 ---- */
+function pxExportCss(){
+  var st = document.getElementById('skinAo3');
+  var css = st ? st.textContent.replace(/#workskin/g, '.pxpage') : '';
+  css += '\n.pxpage{box-sizing:border-box;font-family:"Lucida Grande","Lucida Sans Unicode",Verdana,"PingFang SC","Microsoft YaHei",sans-serif;font-size:16px;line-height:1.6;color:#2a2a2a;background:#fff}';
+  css += '\n.pxpage p{margin:0 0 .9em}';
+  css += '\n.pexpand .sk-spoiler{background:transparent!important;color:inherit!important;cursor:default!important}';
+  css += '\n.pexpand .spoiler-blur{filter:none!important;cursor:default!important}';
+  css += '\n.pexpand .sk-gb>span{filter:none!important}';
+  css += '\n.pexpand .mask-fade{-webkit-mask-image:none!important;mask-image:none!important}';
+  css += '\n.pexpand .fp-note,.pexpand .lt-card{display:block!important;position:static!important;left:auto!important;bottom:auto!important;width:auto!important;max-width:none!important;margin:.6em 0!important;max-height:none!important;overflow:visible!important;box-shadow:none!important;z-index:auto!important;border-style:dashed!important}';
+  css += '\n.pexpand .lt-card:before{display:none!important}';
+  css += '\n.pexpand .letter-wrapper{max-height:none!important;opacity:1!important;margin-top:12px!important;overflow:visible!important}';
+  css += '\n.pexpand .letter-paper{transform:none!important}';
+  css += '\n.pexpand .envelope{height:auto!important;min-height:0!important}';
+  return css;
+}
+
+function saveDataUrl(url, name){
+  var a = document.createElement('a');
+  a.href = url; a.download = name;
+  document.body.appendChild(a); a.click(); a.remove();
+}
+function nap(ms){ return new Promise(function(r){ setTimeout(r, ms); }); }
+
+async function exportDocImages(){
+  if(!window.htmlToImage){ toast('图片组件还没加载好，联网刷新一次页面再试'); return; }
+  if(!editor || !editor.textContent.trim()){ toast('这篇还是空的'); return; }
+
+  var styleEl = document.createElement('style');
+  styleEl.textContent = pxExportCss();
+  document.head.appendChild(styleEl);
+
+  var W = 860, PADY = 44;
+  var pages = [];
+  var stage = document.createElement('div');
+  stage.style.cssText = 'position:absolute;left:-30000px;top:0;width:' + W + 'px;z-index:-1;';
+  document.body.appendChild(stage);
+  function madePage(){
+    var d = document.createElement('div');
+    d.className = 'pxpage pexpand';
+    d.style.cssText = 'position:relative;width:' + W + 'px;padding:' + PADY + 'px 52px;background:#fff;';
+    stage.appendChild(d);
+    return d;
+  }
+
+  var src = document.createElement('div');
+  src.innerHTML = editor.innerHTML;
+  Array.prototype.slice.call(src.querySelectorAll('details')).forEach(function(d){ d.setAttribute('open', ''); });
+  Array.prototype.slice.call(src.querySelectorAll('.bm-flash')).forEach(function(n){ n.classList.remove('bm-flash'); });
+
+  var page = madePage(); pages.push(page);
+  var probe = document.createElement('p'); probe.textContent = '字';
+  page.appendChild(probe);
+  var lh = parseFloat(getComputedStyle(probe).lineHeight) || 26;
+  page.removeChild(probe);
+  var pageH = lh * 15, used = 0;
+
+  function newPage(){ page = madePage(); pages.push(page); used = 0; }
+  function nodeH(el){ return el.getBoundingClientRect().height; }
+
+  function locate(el, k){
+    var walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT, null);
+    var n = 0, node;
+    while((node = walker.nextNode())){
+      if(n + node.data.length >= k) return [node, k - n];
+      n += node.data.length;
+    }
+    return null;
+  }
+  function heightOf(el, k){
+    var p = locate(el, k); if(!p) return Infinity;
+    var r = document.createRange();
+    try{ r.setStart(el, 0); r.setEnd(p[0], p[1]); }catch(e){ return Infinity; }
+    var rects = r.getClientRects();
+    if(!rects.length) return 0;
+    return rects[rects.length - 1].bottom - rects[0].top;
+  }
+  function splitAt(el, k){
+    var p = locate(el, k); if(!p) return null;
+    var r = document.createRange();
+    r.setStart(p[0], Math.max(0, p[1]));
+    r.setEnd(el, el.childNodes.length);
+    var tail = el.cloneNode(false);
+    tail.appendChild(r.extractContents());
+    return tail;
+  }
+  function fitBlock(el, maxH){
+    var total = el.textContent.length;
+    if(!total) return null;
+    var lo = 1, hi = total, best = 0;
+    while(lo <= hi){
+      var mid = (lo + hi) >> 1;
+      if(heightOf(el, mid) <= maxH){ best = mid; lo = mid + 1; } else hi = mid - 1;
+    }
+    if(best <= 0 || best >= total) return null;
+    return splitAt(el, best);
+  }
+
+  var queue = Array.prototype.slice.call(src.childNodes);
+  while(queue.length){
+    var node = queue.shift();
+    if(node.nodeType === 3){
+      if(!node.data.trim()) continue;
+      var wrap = document.createElement('p'); wrap.appendChild(node); node = wrap;
+    }
+    page.appendChild(node);
+    var h = nodeH(node);
+
+    if(used + h <= pageH + 0.5){ used += h; continue; }
+
+    if(h <= pageH + 0.5){
+      page.removeChild(node); newPage(); page.appendChild(node); used = nodeH(node); continue;
+    }
+
+    /* 比一页还高：在本页剩余空间处切开 */
+    var space = pageH - used;
+    if(space < lh * 1.4){
+      page.removeChild(node); newPage(); page.appendChild(node); space = pageH;
+    }
+    var tail = fitBlock(node, space);
+    if(tail){
+      queue.unshift(tail);
+      used = pageH;
+      newPage();
+    }else{
+      used = nodeH(node);
+    }
+  }
+
+  try{
+    if(document.fonts && document.fonts.ready) await document.fonts.ready;
+  }catch(e){}
+
+  var fontCss = '';
+  try{
+    var fr = await fetch('fusion-pixel.woff2');
+    var fbuf = new Uint8Array(await fr.arrayBuffer());
+    var bin = '';
+    for(var bi = 0; bi < fbuf.length; bi += 8192){ bin += String.fromCharCode.apply(null, fbuf.subarray(bi, bi + 8192)); }
+    fontCss = "@font-face{font-family:'Fusion Pixel';font-style:normal;font-weight:400;src:url(data:font/woff2;base64," + btoa(bin) + ") format('woff2')}";
+  }catch(e){}
+  toast('正在生成 ' + pages.length + ' 张图片…');
+  var ok = 0;
+  for(var i = 0; i < pages.length; i++){
+    var el = pages[i];
+    toast('正在生成 第 ' + (i + 1) + ' / ' + pages.length + ' 张…');
+    try{
+      var url = await window.htmlToImage.toPng(el, {
+        pixelRatio: 2,
+        backgroundColor: '#ffffff',
+        width: W,
+        height: Math.max(el.getBoundingClientRect().height, PADY * 2),
+        fontEmbedCSS: fontCss
+      });
+      var base = (cur && cur.title) ? cur.title.replace(/[\\/:*?"<>|]/g, '_') : 'Dokument';
+      saveDataUrl(url, base + '-' + String(i + 1).padStart(2, '0') + '.png');
+      ok++;
+    }catch(err){}
+    await nap(420);
+  }
+  stage.remove();
+  styleEl.remove();
+  toast(ok ? ('导出完成：' + ok + ' 张图片（浏览器若拦了多文件下载，点允许再导一次）') : '生成失败，刷新页面再试');
+}
+document.getElementById('btnPngDoc').addEventListener('click', function(){ exportDocImages(); });
 
 /* ---- 样式库：分类切换 + 搜索 ---- */
 (function(){
