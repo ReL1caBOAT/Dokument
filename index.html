@@ -1572,6 +1572,7 @@ body.mode-read .rsgrp,body.mode-ao3 .rsgrp{display:flex}
           <button class="setbtn" id="btnDownload"><i>⬇</i><b>下载 HTML</b><small>连稿子一起带走</small></button>
           <button class="setbtn" id="btnExportAll"><i>⇩</i><b>导出备份</b><small>存成 .json</small></button>
           <button class="setbtn" id="btnImportAll"><i>⇧</i><b>导入备份</b><small>从 .json 恢复</small></button>
+          <button class="setbtn" id="btnTxtDoc"><i>▦</i><b>整篇 → TXT</b><small>AO3 代码保留，拷到别的设备发</small></button>
           <button class="setbtn" id="btnPngDoc"><i>▤</i><b>整篇 → 图片</b><small>15 行一张，特效全展开</small></button>
         </div>
         <input type="file" id="bkFile" accept=".json,application/json" hidden>
@@ -4203,6 +4204,41 @@ function pixelToImage(){
     setTimeout(once, 900);
   }else once();
 }
+
+/* ---- 整篇导出 TXT：AO3 代码原样保留，方便换设备粘贴 ---- */
+function exportAo3Txt(){
+  if(!editor || !editor.textContent.trim()){ toast('这篇还是空的'); return; }
+  var title = (cur && cur.title) ? cur.title : '未命名';
+  var body = toAo3();
+  var skin = SKIN_CSS;
+  var lines = [];
+  lines.push('《' + title + '》');
+  lines.push('导出于 ' + new Date().toLocaleString('zh-CN'));
+  lines.push('');
+  lines.push('==================================================');
+  lines.push('第一部分 · 正文（AO3 → 编辑作品 → 正文框右上角切到 HTML 模式，整段粘贴）');
+  lines.push('==================================================');
+  lines.push('');
+  lines.push(body);
+  lines.push('');
+  lines.push('');
+  lines.push('==================================================');
+  lines.push('第二部分 · 作品皮肤 CSS（可选：AO3 → 编辑作品 → 自定义皮肤 → 新建，粘进 CSS 区；发布时选中它，彩色/效果才显示）');
+  lines.push('==================================================');
+  lines.push('');
+  lines.push(skin);
+  lines.push('');
+  var txt = lines.join('\n');
+  var blob = new Blob([txt], {type:'text/plain;charset=utf-8'});
+  var url = URL.createObjectURL(blob);
+  var a = document.createElement('a');
+  a.href = url;
+  a.download = title.replace(/[\\/:*?"<>|]/g, '_') + '.txt';
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(function(){ URL.revokeObjectURL(url); }, 1500);
+  toast('已导出 TXT：正文代码 + 皮肤 CSS 都在里面');
+}
+document.getElementById('btnTxtDoc').addEventListener('click', function(){ exportAo3Txt(); });
 
 /* ---- 整篇导出图片：15 行一张，点开才显形的特效一律展开 ---- */
 function pxExportCss(){
