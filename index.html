@@ -1022,6 +1022,10 @@ details.sec[open]{padding-bottom:10px}
   body.mode-read .shell,body.mode-ao3 .shell{grid-template-columns:18.5% minmax(0,1fr)!important}
   body.mode-read #mark,body.mode-ao3 #mark{display:flex!important;position:relative;left:auto;top:auto;bottom:auto;
     width:auto;max-width:none;border-radius:18px;border:1px solid var(--stroke2);box-shadow:0 14px 34px rgba(31,48,88,.10)}
+  /* 阅读 / 预览：正文水平居中于整屏（抵掉左侧书签栏的偏移） */
+  body.mode-read .paper,body.mode-ao3 .paper{transform:translateX(-9.25vw)}
+  body.mode-ao3 .paper{max-width:min(840px,calc(63vw - 40px))}
+  body.mode-read .paper{max-width:min(700px,calc(63vw - 40px))}
 }
 #editor i,#editor em{font-style:italic}
 #editor u{text-decoration:underline;text-underline-offset:2px}
