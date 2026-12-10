@@ -1290,6 +1290,11 @@ details.sec[open]{padding-bottom:10px}
         <button class="fx" data-tpl="divider"><b>✧</b>分隔符</button>
         <button class="fx" data-tpl="note"><b>†</b>作者注</button>
       </div>
+      <div class="grid g2" style="margin-top:6px">
+        <button class="fx" data-act="lineA"><b>＋A</b>加 A 方</button>
+        <button class="fx" data-act="lineB"><b>＋B</b>加 B 方</button>
+      </div>
+      <div class="hint">模拟对话不带气泡：点「加 A 方 / 加 B 方」往对话里添一句，A 靠左、B 靠右，名字和台词都能改。</div>
     </details>
 
     <details class="sec">
@@ -2276,6 +2281,41 @@ function addChatMsg(side){
   var sel = window.getSelection(); sel.removeAllRanges(); sel.addRange(rg);
 }
 
+/* 模拟对话：不加气泡，只添一行 A 或 B */
+function addChatLine(side){
+  var dlg = null;
+  var r = (typeof getRange === 'function') ? getRange() : null;
+  if(r){
+    var node = r.startContainer;
+    if(node.nodeType === 3) node = node.parentNode;
+    dlg = (node.closest ? node.closest('.sk-dialog') : null);
+  }
+  if(!dlg){
+    var all = editor.querySelectorAll('.sk-dialog');
+    if(all.length) dlg = all[all.length - 1];
+  }
+  if(!dlg){
+    dlg = document.createElement('div');
+    dlg.className = 'sk-dialog';
+    insertAfterBlockEl(dlg);
+  }
+  var line = document.createElement('div');
+  line.className = 'sk-line sk-' + side;
+  var who = document.createElement('b');
+  who.textContent = (side === 'a' ? 'A' : 'B');
+  var txt = document.createTextNode('这一句');
+  line.appendChild(who);
+  line.appendChild(document.createTextNode('　'));
+  line.appendChild(txt);
+  dlg.appendChild(line);
+
+  save();
+  toast(side === 'a' ? '已加 A 方（靠左）' : '已加 B 方（靠右）');
+  var rg = document.createRange();
+  rg.selectNodeContents(txt);
+  var sel = window.getSelection(); sel.removeAllRanges(); sel.addRange(rg);
+}
+
 function insertAfterBlockEl(el){
   var r = ensureCaret();
   var b = blockOf(r.startContainer);
@@ -2335,10 +2375,10 @@ function wrapQuote(){
 var TPL = {
   chat:
     '<p align="center"><small>16:00</small></p>' +
-    '<div class="sk-chat">' +
-    '<div class="sk-row left"><span class="sk-who">收信人 · A</span><span class="sk-msg left">生日快乐，我的医生。</span></div>' +
-    '<div class="sk-row left"><span class="sk-who">收信人 · A</span><span class="sk-msg left">我想你了。</span></div>' +
-    '<div class="sk-row right"><span class="sk-who">发信人 · B</span><span class="sk-msg right">我知道。</span></div>' +
+    '<div class="sk-dialog">' +
+    '<div class="sk-line sk-a"><b>A</b>　生日快乐，我的医生。</div>' +
+    '<div class="sk-line sk-a"><b>A</b>　我想你了。</div>' +
+    '<div class="sk-line sk-b"><b>B</b>　我知道。</div>' +
     '</div>',
   letter:
     '<p align="right">2026 年 12 月 10 日</p>' +
@@ -2511,6 +2551,10 @@ var SKIN_FX = `
 /* ---- 聊天气泡 ---- */
 #workskin .sk-chat{display:block;margin:1.2em 0;font-size:.95em}
 #workskin .sk-row{display:block;margin:.55em 0}
+#workskin .sk-dialog{display:block;margin:1.1em 0}
+#workskin .sk-line{display:block;margin:.42em 0;line-height:1.85}
+#workskin .sk-line.sk-b{text-align:right}
+#workskin .sk-line b{letter-spacing:.04em}
 #workskin .sk-row.right{text-align:right}
 #workskin .sk-who{display:block;font-size:.72em;color:#8a93a3;letter-spacing:.04em;margin:0 4px .15em}
 #workskin .sk-msg{display:block;max-width:74%;width:fit-content;margin:.45em 0;padding:.55em .85em;border-radius:14px;line-height:1.6}
@@ -2635,7 +2679,8 @@ var SKIN_SET = {};
  'fp-wrap fp fp-sep fp-note fp-head fp-avatar fp-userbox fp-username fp-time fp-floor fp-title ' +
  'fp-content fp-replies fp-reply fp-reply-head fp-reply-user fp-reply-time fp-reply-text ' +
  'lt-wrap lt lt-card lt-to lt-sign ' +
- 'sk-spoiler sk-neon sk-glow sk-type sk-chat sk-msg left right sk-crt sk-stamp sk-whisper ' +
+ 'sk-spoiler sk-neon sk-glow sk-type sk-chat sk-msg left right sk-row sk-who ' +
+ 'sk-dialog sk-line sk-a sk-b sk-crt sk-stamp sk-whisper ' +
  'spoiler-box inline-spoiler stack-spoiler kaiti-text ' +
  'san-layer1 san-layer2 san-layer3 super-chaos-box ultra-base ultra-mash ' +
  'spoiler-blur mask-fade sk-3d sk-tilt sk-wide sk-mono px-text ' +
@@ -2866,6 +2911,8 @@ side.addEventListener('click', function(e){
       case 'floor': addForumFloor(); break;
       case 'msgLeft': addChatMsg('left'); break;
       case 'msgRight': addChatMsg('right'); break;
+      case 'lineA': addChatLine('a'); break;
+      case 'lineB': addChatLine('b'); break;
     }
   }
 });
