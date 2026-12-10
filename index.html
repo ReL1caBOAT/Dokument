@@ -15,7 +15,7 @@
 <link rel="apple-touch-icon" href="icon-192.png">
 <link rel="preconnect" href="https://miaoda.feishu.cn">
 <link rel="stylesheet" href="https://fontsapi.zeoseven.com/570/main/result.css">
-<link rel="stylesheet" href="https://miaoda.feishu.cn/fonts/css2?family=Noto+Serif+SC:wght@400;600;700&family=Noto+Sans+SC:wght@300;400;500;700&display=swap">
+<link rel="stylesheet" href="https://miaoda.feishu.cn/fonts/css2?family=Noto+Serif+SC:wght@400;600;700&family=Noto+Sans+SC:wght@300;400;500;700&family=DotGothic16&display=swap">
 <style>
 /* ================= 基础 ================= */
 *{box-sizing:border-box;margin:0;padding:0}
@@ -540,7 +540,7 @@ body.mode-ao3 .paper{max-width:840px;background:#fff;padding:38px 44px 60px}
   --paper:#fff;
   --paper-ink:#15171b;
   --on-accent:#fff;
-  --doc:var(--ui);
+  --doc:"Noto Serif SC","Songti SC","SimSun",serif;   /* 正文基线：不跟外观字体走，方便对比字体效果 */
   --fontscale:1;
 }
 body[data-theme="mist"]{
@@ -603,10 +603,9 @@ body{background:var(--bg);color:var(--ink);font-family:var(--ui)}
 /* 字体 */
 body[data-font="serif"]{--ui:"Noto Serif SC","Songti SC","SimSun",serif}
 body[data-font="sans"]{--ui:"Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif}
-body[data-font="kai"]{--ui:KaiTi,"STKaiti","Kaiti SC",serif;--doc:KaiTi,"STKaiti","Kaiti SC",serif}
+body[data-font="kai"]{--ui:KaiTi,"STKaiti","Kaiti SC",serif}
 body[data-font="mono"]{--ui:"Consolas","Courier New","Noto Sans Mono",monospace}
 body[data-font="pixel"]{--ui:"Fusion Pixel 12px Mono latin","Zpix","DotGothic16","MS Gothic",monospace;
-  --doc:"Fusion Pixel 12px Mono latin","Zpix","DotGothic16","MS Gothic",monospace;
   letter-spacing:.04em;font-size:13px}
 
 /* ---- 骨架 ---- */
@@ -1366,8 +1365,9 @@ body.mode-read .rsgrp,body.mode-ao3 .rsgrp{display:flex}
         <button class="fx" data-skin="ff-round"><b style="font-family:'Yuanti SC',YouYuan,sans-serif">圆</b>圆体</button>
         <button class="fx" data-skin="ff-serif"><b style="font-family:Georgia,'Times New Roman',serif">Serif</b>英文衬线</button>
         <button class="fx" data-skin="ff-mono"><b style="font-family:'Courier New',Consolas,monospace">Mono</b>英文等宽</button>
+        <button class="fx" data-skin="ff-pixel"><b style="font-family:'Zpix','DotGothic16',monospace">▦</b>像素字</button>
       </div>
-      <div class="hint">选中要换的那一段（或一句）再点，只改这一段，不动别处；同一篇里可以混着用。AO3 上靠 Work Skin 的 font-family 实现，读者设备没有同款字体会回退到最接近的系统字体。</div>
+      <div class="hint">选中要换的那一段（或一句）再点，只改这一段，不动别处；同一篇里可以混着用。AO3 上靠 Work Skin 的 font-family 实现，读者设备没有同款字体会回退到最接近的系统字体。「像素字」要设备上装了 Zpix / 点阵字体才是真像素，否则退回等宽。</div>
     </details>
     <details class="sec">
       <summary class="sec-h">字形效果 <em>选中即套用</em><span class="tag">AO3</span><i class="chev" aria-hidden="true"></i></summary>
@@ -2420,6 +2420,7 @@ var SKIN_DEF = {
   'ff-round': { wrap: 'ff-round', tip: '这一段已换成圆体', html: '<p><span class="ff-round">换了字体的这一句。</span></p>' },
   'ff-serif': { wrap: 'ff-serif', tip: '这一段已换成英文衬线', html: '<p><span class="ff-serif">换了字体的这一句。</span></p>' },
   'ff-mono': { wrap: 'ff-mono', tip: '这一段已换成英文等宽', html: '<p><span class="ff-mono">换了字体的这一句。</span></p>' },
+  'ff-pixel': { wrap: 'ff-pixel', tip: '这一段已换成像素字', html: '<p><span class="ff-pixel">换了字体的这一句。</span></p>' },
   past: { tip: '已插入旧忆块，写当年的事', html:
     '<div class="sk-past"><span class="sk-past-tag">· 从 前 ·</span>' +
     '<p>那年的雨下得比现在久。他蹲在码头边数船，数到第七只的时候，父亲的名字被人从名单上划掉了。</p></div>' },
@@ -2878,7 +2879,7 @@ document.getElementById('btnLineH').addEventListener('click', function(){
 });
 /* ===== 取消特效：保留文字与字色，只脱掉效果外壳 ===== */
 var FX_UNWRAP = ['sk-gb','gb1','gb2','gb3','gb4','gb5','gb6','sk-past',
-  'ff-song','ff-hei','ff-kai','ff-fang','ff-li','ff-round','ff-serif','ff-mono','sk-spoiler','sk-neon','kaiti-text','sk-whisper','spoiler-blur','mask-fade',
+  'ff-song','ff-hei','ff-kai','ff-fang','ff-li','ff-round','ff-serif','ff-mono','ff-pixel','sk-spoiler','sk-neon','kaiti-text','sk-whisper','spoiler-blur','mask-fade',
                  'sk-glow','sk-3d','sk-tilt','sk-wide','sk-mono','px-text','inline-stack','sk-stamp'];
 function unwrapKeep(node){
   if(!node || !node.parentNode) return;
@@ -3083,6 +3084,7 @@ var SKIN_FX = `
 #workskin .ff-round{font-family:'Yuanti SC',YouYuan,HYQiHei,sans-serif}
 #workskin .ff-serif{font-family:Georgia,'Times New Roman','Songti SC',serif}
 #workskin .ff-mono{font-family:'Courier New',Consolas,Menlo,monospace}
+#workskin .ff-pixel{font-family:"Zpix","Fusion Pixel 12px Mono latin","DotGothic16","MS Gothic","MS PGothic",monospace;letter-spacing:.055em;line-height:1.85}
 /* ---- 旧忆：插叙 / 倒叙块 ---- */
 #workskin .sk-past{
   display:block;margin:1.5em 0;padding:.75em 1.2em .8em;
@@ -3179,7 +3181,7 @@ var SKIN_SET = {};
  'spoiler-box inline-spoiler stack-spoiler kaiti-text ' +
  'san-layer1 san-layer2 san-layer3 super-chaos-box ultra-base ultra-mash ' +
  'spoiler-blur mask-fade sk-3d sk-tilt sk-wide sk-mono px-text ' +
- 'ff-song ff-hei ff-kai ff-fang ff-li ff-round ff-serif ff-mono ' +
+ 'ff-song ff-hei ff-kai ff-fang ff-li ff-round ff-serif ff-mono ff-pixel ' +
  'retro-mail mail-trigger envelope flap-container flap-diamond wax-seal ' +
  'envelope-text sender address click-hint letter-wrapper letter-paper')
   .split(' ').forEach(function(c){ SKIN_SET[c] = 1; });
