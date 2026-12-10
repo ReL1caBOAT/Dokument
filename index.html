@@ -1402,11 +1402,12 @@ body.mode-read .rsgrp,body.mode-ao3 .rsgrp{display:flex}
         <button class="fx" data-skin="inlinespoiler"><b>▮</b>黑条·行内</button>
         <button class="fx" data-skin="spoilerbar2"><b>▩</b>黑条·整段</button>
         <button class="fx" data-skin="blur"><b>◍</b>模糊·悬停清晰</button>
+        <button class="fx" data-skin="gradblur"><b>◑</b>渐糊·左糊右清</button>
         <button class="fx" data-skin="maskfade"><b>▨</b>边缘淡出</button>
         <button class="fx" data-skin="stack"><b>真</b>真相块</button>
         <button class="fx" data-skin="spoilerfold"><b>▸</b>剧透折叠</button>
       </div>
-      <div class="hint">黑条点一下变红发光；模糊那块鼠标移上去（手机上按住）才清楚；边缘淡出用遮罩把两头化开。</div>
+      <div class="hint">「黑条·行内」贴着句子走，不换行；「模糊」整块一样糊；「渐糊」左边最糊、往右一格比一格清楚，鼠标移上去整句变清；边缘淡出把两头化开。</div>
     </details>
 
     <details class="sec">
@@ -2057,7 +2058,45 @@ function sanitizeInline(html){
   return tmp.innerHTML;
 }
 
+/* 渐进模糊：把选中这句按字数切成 5 段，左糊右清 */
+function buildGradBlur(text){
+  var wrap = document.createElement('span');
+  wrap.className = 'sk-gb';
+  var n = 6, total = text.length;
+  for(var i = 0; i < total; i++){
+    var lv = Math.min(n, Math.floor(i / total * n) + 1);
+    var sp = document.createElement('span');
+    sp.className = 'gb' + lv;
+    sp.textContent = text.charAt(i);
+    wrap.appendChild(sp);
+  }
+  return wrap;
+}
+function applyGradBlur(){
+  var r = getRange();
+  if(!r || r.collapsed){ toast('先选中要模糊的那句话'); return false; }
+  var blks = selectedBlocks(r);
+  if(!blks || !blks.length){ toast('先把选区放在正文里'); return false; }
+  for(var k = blks.length - 1; k >= 0; k--){
+    var blk = blks[k], part = document.createRange();
+    try{
+      if(blks.length === 1){ part = r.cloneRange(); }
+      else if(k === 0){ part.setStart(r.startContainer, r.startOffset); part.setEnd(blk, blk.childNodes.length); }
+      else if(k === blks.length - 1){ part.setStart(blk, 0); part.setEnd(r.endContainer, r.endOffset); }
+      else { part.selectNodeContents(blk); }
+      var txt = part.toString();
+      if(!txt.trim()) continue;
+      part.deleteContents();
+      part.insertNode(buildGradBlur(txt));
+    }catch(e){}
+  }
+  save();
+  toast('渐进模糊做好了，鼠标移上去整句变清楚');
+  return true;
+}
+
 function applySkinSel(id){
+  if(id === 'gradblur') return applyGradBlur();
   var r = selRange(); if(!r) return false;
   var d = SKIN_DEF[id]; if(!d) return false;
   if(d.wrap){                             /* 行内皮肤：多段时逐段包 */
@@ -2320,6 +2359,12 @@ var SKIN_DEF = {
     '<span class="lt-card"><span class="lt-to">给 周叙：</span>' +
     '雨停之前别出门。灯塔的第三级台阶松了，你上次差点在那儿崴到脚。' +
     '<span class="lt-sign">—— 江</span></span></span></p>' },
+
+  gradblur: { wrap: 'sk-gb', tip: '已加渐进模糊，悬停变清楚', html:
+    '<p>他听见那句话的时候，<span class="sk-gb">' +
+    '<span class="gb1">声</span><span class="gb1">音</span><span class="gb2">变</span>' +
+    '<span class="gb3">得</span><span class="gb4">越</span><span class="gb5">来</span>' +
+    '<span class="gb6">越远</span></span>。</p>' },
 
   spoilerbar: { wrap: 'sk-spoiler', tip: '已加黑条，悬停显形', html:
     '<p>他把那句话咽了回去：<span class="sk-spoiler">灯塔下面埋着东西</span>。</p>' },
@@ -2768,7 +2813,7 @@ document.getElementById('btnLineH').addEventListener('click', function(){
   toast('行距 ' + next.toFixed(1));
 });
 /* ===== 取消特效：保留文字与字色，只脱掉效果外壳 ===== */
-var FX_UNWRAP = ['sk-spoiler','sk-neon','kaiti-text','sk-whisper','spoiler-blur','mask-fade',
+var FX_UNWRAP = ['sk-gb','gb1','gb2','gb3','gb4','gb5','gb6','sk-spoiler','sk-neon','kaiti-text','sk-whisper','spoiler-blur','mask-fade',
                  'sk-glow','sk-3d','sk-tilt','sk-wide','sk-mono','px-text','inline-stack','sk-stamp'];
 function unwrapKeep(node){
   if(!node || !node.parentNode) return;
@@ -2879,6 +2924,16 @@ var SKIN_FX = `
 #workskin .sk-spoiler{display:inline;background:#15171b;color:transparent;border-radius:2px;cursor:help;
   padding:0 .14em;box-decoration-break:clone;-webkit-box-decoration-break:clone}
 #workskin .sk-spoiler:hover,#workskin .sk-spoiler:focus{background:transparent;color:inherit}
+/* ---- 渐进模糊：左更糊、右渐清，整体悬停全清 ---- */
+#workskin .sk-gb{display:inline}
+#workskin .sk-gb>span{display:inline;padding:.26em 0}
+#workskin .sk-gb>.gb1{filter:blur(3.2px)}
+#workskin .sk-gb>.gb2{filter:blur(2.7px)}
+#workskin .sk-gb>.gb3{filter:blur(2.2px)}
+#workskin .sk-gb>.gb4{filter:blur(1.6px)}
+#workskin .sk-gb>.gb5{filter:blur(1px)}
+#workskin .sk-gb>.gb6{filter:blur(.4px)}
+#workskin .sk-gb:hover>span,#workskin .sk-gb:focus>span{filter:none}
 /* ---- 霓虹与光晕 ---- */
 #workskin .sk-neon{color:inherit;text-shadow:0 0 6px rgba(138,43,226,.55),0 0 14px rgba(138,43,226,.3)}
 #workskin .sk-glow{color:inherit;text-shadow:0 0 9px rgba(60,120,255,.75),0 0 2px rgba(60,120,255,.45)}
@@ -3016,6 +3071,7 @@ var SKIN_SET = {};
  'fp-content fp-replies fp-reply fp-reply-head fp-reply-user fp-reply-time fp-reply-text ' +
  'lt-wrap lt lt-card lt-to lt-sign ' +
  'sk-spoiler sk-neon sk-glow sk-type sk-chat sk-msg left right sk-row sk-who ' +
+ 'sk-gb gb1 gb2 gb3 gb4 gb5 gb6 ' +
  'sk-dialog sk-line sk-a sk-b sk-crt sk-stamp sk-whisper ' +
  'spoiler-box inline-spoiler stack-spoiler kaiti-text ' +
  'san-layer1 san-layer2 san-layer3 super-chaos-box ultra-base ultra-mash ' +
