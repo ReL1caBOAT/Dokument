@@ -1404,11 +1404,12 @@ body.mode-read .rsgrp,body.mode-ao3 .rsgrp{display:flex}
         <button class="fx" data-skin="blur"><b>◍</b>模糊·悬停清晰</button>
         <button class="fx" data-skin="gradblur"><b>◑</b>渐糊·左糊右清</button>
         <button class="fx" data-skin="gradblur2"><b>◐</b>渐糊·左清右糊</button>
+        <button class="fx" data-skin="past"><b>◷</b>旧忆·插叙</button>
         <button class="fx" data-skin="maskfade"><b>▨</b>边缘淡出</button>
         <button class="fx" data-skin="stack"><b>真</b>真相块</button>
         <button class="fx" data-skin="spoilerfold"><b>▸</b>剧透折叠</button>
       </div>
-      <div class="hint">「黑条·行内」贴着句子走，不换行；「模糊」整块一样糊；「渐糊」有两种方向：左糊右清 / 左清右糊，逐字渐变，鼠标移上去整句变清；边缘淡出把两头化开。</div>
+      <div class="hint">「黑条·行内」贴着句子走，不换行；「模糊」整块一样糊；「渐糊」有两种方向：左糊右清 / 左清右糊，逐字渐变，鼠标移上去整句变清；边缘淡出只把两头轻轻化开、字还看得清；「旧忆·插叙」会套一个带「· 从前 ·」标记的块，用来说明这段讲的是以前的事。</div>
     </details>
 
     <details class="sec">
@@ -2035,6 +2036,11 @@ var SKIN_TPL = {
   madinline:function(s){
     s = flattenHTML(s); return '<p><span class="inline-stack"><span class="black-text">' + s + '</span>' +
       '<span class="red-text">' + s + '</span></span></p>';
+  },
+  past:function(s){
+    s = s || '那年的雨下得比现在久，他数到第七只船的时候，父亲的名字被人从名单上划掉了。';
+    if(!/^\s*<(p|div|h[1-6]|blockquote|center|details)\b/i.test(s)) s = '<p>' + s + '</p>';
+    return '<div class="sk-past"><span class="sk-past-tag">· 从 前 ·</span>' + s + '</div>';
   }
 };
 /* 行内容器（span）里不能塞 <p>，多段内容先压平成 <br> 分隔 */
@@ -2368,6 +2374,10 @@ var SKIN_DEF = {
     '<span class="gb1">声</span><span class="gb1">音</span><span class="gb2">变</span>' +
     '<span class="gb3">得</span><span class="gb4">越</span><span class="gb5">来</span>' +
     '<span class="gb6">越远</span></span>。</p>' },
+
+  past: { tip: '已插入旧忆块，写当年的事', html:
+    '<div class="sk-past"><span class="sk-past-tag">· 从 前 ·</span>' +
+    '<p>那年的雨下得比现在久。他蹲在码头边数船，数到第七只的时候，父亲的名字被人从名单上划掉了。</p></div>' },
 
   gradblur2: { wrap: 'sk-gb', tip: '已加渐进模糊，悬停变清楚', html:
     '<p>那句话他听得清清楚楚，<span class="sk-gb">' +
@@ -2822,7 +2832,7 @@ document.getElementById('btnLineH').addEventListener('click', function(){
   toast('行距 ' + next.toFixed(1));
 });
 /* ===== 取消特效：保留文字与字色，只脱掉效果外壳 ===== */
-var FX_UNWRAP = ['sk-gb','gb1','gb2','gb3','gb4','gb5','gb6','sk-spoiler','sk-neon','kaiti-text','sk-whisper','spoiler-blur','mask-fade',
+var FX_UNWRAP = ['sk-gb','gb1','gb2','gb3','gb4','gb5','gb6','sk-past','sk-spoiler','sk-neon','kaiti-text','sk-whisper','spoiler-blur','mask-fade',
                  'sk-glow','sk-3d','sk-tilt','sk-wide','sk-mono','px-text','inline-stack','sk-stamp'];
 function unwrapKeep(node){
   if(!node || !node.parentNode) return;
@@ -2852,6 +2862,22 @@ function clearFx(){
     if(FX_UNWRAP.some(function(c){ return el.classList.contains(c); })) hit.push(el);
   });
   if(!hit.length){ toast('这里没有特效'); return; }
+
+  /* 旧忆块取消：去掉「从前」标签，块本身换回普通段落 */
+  hit = hit.filter(function(el){
+    if(!(el.classList && el.classList.contains('sk-past'))) return true;
+    if(!el.parentNode) return false;
+    var keep = Array.prototype.slice.call(el.childNodes).filter(function(n){
+      return !(n.classList && n.classList.contains('sk-past-tag'));
+    }).filter(function(n){ return !(n.nodeType === 3 && !n.data.trim()); });
+    var only = (keep.length === 1 && keep[0].nodeType === 1 && keep[0].tagName === 'P') ? keep[0] : null;
+    if(only){ el.parentNode.replaceChild(only, el); return false; }
+    var p = document.createElement('p');
+    keep.forEach(function(n){ p.appendChild(n); });
+    el.parentNode.replaceChild(p, el);
+    return false;
+  });
+  if(!hit.length){ save(); toast('已取消特效'); return; }
 
   /* 从最里层开始脱壳，避免父子同时拆 */
   hit.sort(function(a,b){ return depthOf(b) - depthOf(a); });
@@ -2998,10 +3024,23 @@ var SKIN_FX = `
 /* ---- 边缘淡出（遮罩） ---- */
 #workskin .mask-fade{
   display:inline-block!important;
-  -webkit-mask-image:linear-gradient(90deg,transparent 0,#000 14%,#000 86%,transparent 100%)!important;
-  mask-image:linear-gradient(90deg,transparent 0,#000 14%,#000 86%,transparent 100%)!important;
+  -webkit-mask-image:linear-gradient(90deg,rgba(0,0,0,.42) 0,#000 10%,#000 90%,rgba(0,0,0,.42) 100%)!important;
+  mask-image:linear-gradient(90deg,rgba(0,0,0,.42) 0,#000 10%,#000 90%,rgba(0,0,0,.42) 100%)!important;
   cursor:default!important;
 }
+/* ---- 旧忆：插叙 / 倒叙块 ---- */
+#workskin .sk-past{
+  display:block;margin:1.5em 0;padding:.75em 1.2em .8em;
+  background:rgba(168,146,112,.09);border-top:1px dashed rgba(168,146,112,.55);
+  border-bottom:1px dashed rgba(168,146,112,.55);border-radius:3px;
+  color:inherit;line-height:2;text-indent:2em
+}
+#workskin .sk-past .sk-past-tag{
+  display:block;text-align:center;text-indent:0;font-size:.7em;letter-spacing:.42em;
+  text-indent:.42em;color:rgba(168,146,112,.95);margin:0 0 .5em
+}
+#workskin .sk-past p{margin:0 0 .4em;text-indent:2em;color:inherit}
+#workskin .sk-past p:last-child{margin-bottom:0}
 
 /* ---- 光晕 ---- */
 #workskin .sk-glow{color:inherit;text-shadow:0 0 9px rgba(60,120,255,.75),0 0 2px rgba(60,120,255,.45)}
@@ -3080,7 +3119,7 @@ var SKIN_SET = {};
  'fp-content fp-replies fp-reply fp-reply-head fp-reply-user fp-reply-time fp-reply-text ' +
  'lt-wrap lt lt-card lt-to lt-sign ' +
  'sk-spoiler sk-neon sk-glow sk-type sk-chat sk-msg left right sk-row sk-who ' +
- 'sk-gb gb1 gb2 gb3 gb4 gb5 gb6 ' +
+ 'sk-gb gb1 gb2 gb3 gb4 gb5 gb6 sk-past sk-past-tag ' +
  'sk-dialog sk-line sk-a sk-b sk-crt sk-stamp sk-whisper ' +
  'spoiler-box inline-spoiler stack-spoiler kaiti-text ' +
  'san-layer1 san-layer2 san-layer3 super-chaos-box ultra-base ultra-mash ' +
