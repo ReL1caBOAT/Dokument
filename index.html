@@ -3580,8 +3580,11 @@ function toAo3(){
 
 /* 导出 */
 function exportHtml(){
+  var title = (cur && cur.title) ? cur.title : '未命名';
+  var fname = title.replace(/[\\/:*?"<>|]/g, '_').replace(/\s+/g, ' ').trim() || '未命名';
+  var titleTag = fname.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
   var html = '<!DOCTYPE html>\n<html lang="zh-CN">\n<head>\n<meta charset="UTF-8">\n' +
-    '<meta name="viewport" content="width=device-width,initial-scale=1">\n<title>我的文章</title>\n<style>\n' +
+    '<meta name="viewport" content="width=device-width,initial-scale=1">\n<title>' + titleTag + '</title>\n<style>\n' +
     'body{max-width:760px;margin:48px auto;padding:0 24px;font-family:"Noto Serif SC","Songti SC",serif;' +
     'font-size:17px;line-height:1.95;color:#15171b;background:#fff}\n' +
     'h1{text-align:center;font-size:2em}h3{border-bottom:3px double #b9c3d4;padding-bottom:.14em}\n' +
@@ -3615,12 +3618,12 @@ function exportHtml(){
   var url = URL.createObjectURL(blob);
   var a = document.createElement('a');
   a.href = url;
-  a.download = '我的文章.html';
+  a.download = fname + '.html';
   document.body.appendChild(a);
   a.click();
   document.body.removeChild(a);
   setTimeout(function(){ URL.revokeObjectURL(url); }, 1200);
-  toast('已导出 我的文章.html');
+  toast('已导出《' + fname + '》.html');
 }
 
 /* 打印 / 清空 */
