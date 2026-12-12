@@ -3190,9 +3190,10 @@ var SKIN_FX = `
   border:1px solid #d1bfae!important;outline:2px solid #8e6b40!important;outline-offset:-10px!important;
   padding:40px 30px!important;box-sizing:border-box!important;box-shadow:0 15px 30px rgba(0,0,0,.25)!important;
   color:#2b2013!important;font-size:15px!important;line-height:1.8!important;margin-bottom:20px!important;
-  transform-origin:top center!important;transform:translateY(-80px) scaleY(.4)!important}
-#workskin details[open] .letter-paper{transform:translateY(0) scaleY(1)!important;
-  transition-property:transform!important;transition-duration:.8s!important;transition-timing-function:ease-out!important;transition-delay:.1s!important}`;
+  transform-origin:top center!important;transform:translateY(-64px)!important}
+#workskin details[open] .letter-paper{transform:translateY(0)!important;
+  transition-property:transform!important;transition-duration:.45s!important;
+  transition-timing-function:cubic-bezier(.22,.72,.28,1)!important}`;
 
 /* 皮肤里出现的 class，导出时只认这些 */
 var SKIN_SET = {};
@@ -3249,7 +3250,7 @@ var SKIN_CSS = '#workskin .c-ink{color:#15171b}\n' +
     'opacity:1!important;margin:14px 0 0!important;overflow:visible!important;z-index:auto!important;cursor:text}\n' +
     '#editor details.retro-mail .letter-wrapper:before{content:"信纸 · 直接在这儿改字";display:block;font:500 11px/1.6 system-ui,sans-serif;' +
     'letter-spacing:.04em;color:#9a8663;margin:0 0 6px 2px;opacity:.9}\n' +
-    '#editor details.retro-mail .letter-paper{transform:none!important}\n' +
+    '#editor details.retro-mail .letter-paper{transform:none!important;opacity:1!important}\n' +
     '#editor details.retro-mail .wax-seal,#editor details.retro-mail .click-hint{opacity:1!important}\n' +
     '#editor summary.mail-trigger{cursor:text}\n' +
     '#editor .envelope{height:240px}\n';
@@ -4425,7 +4426,7 @@ function pxExportCss(theme){
   css += '\n.pexpand .fp-note,.pexpand .lt-card{display:block!important;position:static!important;left:auto!important;bottom:auto!important;width:auto!important;max-width:none!important;margin:.6em 0!important;max-height:none!important;overflow:visible!important;box-shadow:none!important;z-index:auto!important;border-style:dashed!important}';
   css += '\n.pexpand .lt-card:before{display:none!important}';
   css += '\n.pexpand .letter-wrapper{max-height:none!important;opacity:1!important;margin-top:12px!important;overflow:visible!important}';
-  css += '\n.pexpand .letter-paper{transform:none!important}';
+  css += '\n.pexpand .letter-paper{transform:none!important;opacity:1!important}';
   css += '\n.pexpand .envelope{height:auto!important;min-height:0!important}';
   return css;
 }
