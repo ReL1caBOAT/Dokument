@@ -1495,7 +1495,7 @@ body.mode-read .rsgrp,body.mode-ao3 .rsgrp{display:flex}
         <button class="fx" data-act="msgRight"><b>→</b>加发信人</button>
       </div>
       <div class="hint">先把光标放进聊天气泡或模拟对话里，再点「加收信人 / 加发信人」，会在对应一侧长出新气泡，名字和内容都能直接改。</div>
-      <div class="hint">浮窗在编辑器里是常显的（方便改字），到 AO3 上才变成悬停/点击展开；复古信封点开是整张信纸。</div>
+      <div class="hint">浮窗在编辑器里是常显的（方便改字），到 AO3 上才变成悬停/点击展开；复古信封的信纸单独排在信封下面，直接改字，AO3 上仍是点信封才展开。</div>
     </details>
     <details class="sec">
       <summary class="sec-h">掉 san <em>越乱越好</em><span class="tag">AO3</span><i class="chev" aria-hidden="true"></i></summary>
@@ -2304,6 +2304,7 @@ function insertAfterBlock(html){
   }else{
     nodes.forEach(function(n){ editor.appendChild(n); });
   }
+  fixRetroMail(editor);
   var last = nodes[nodes.length - 1];
   if(last){
     var nr = document.createRange();
@@ -2543,12 +2544,13 @@ var SKIN_DEF = {
         '<div class="envelope-text address">To:<br>My Dearest Reader<br>brickfied 33</div>' +
         '<div class="click-hint">[ Click to Open ]</div>' +
       '</div>' +
-      '<div class="letter-wrapper"><div class="letter-paper">' +
+    '</summary>' +
+    '<div class="letter-wrapper"><div class="letter-paper">' +
         '<p>我的夜莺：</p><p>这一次，你有梦到我吗？</p>' +
         '<p>希望你能记得我。</p><p>我会永远爱你。</p>' +
         '<p><br>爱你的，<br>仰慕者</p>' +
       '</div></div>' +
-    '</summary><div></div></details>' }
+    '</details>' }
 };
 
 /* 行内黑条：直接包一个行内 span，粘在句子中间，不换行、不留空块 */
@@ -3244,8 +3246,13 @@ var SKIN_CSS = '#workskin .c-ink{color:#15171b}\n' +
     'box-shadow:0 10px 24px -16px rgba(60,45,20,.45)!important;border:1px solid #ddd0ae!important;cursor:text}\n' +
     '#editor a.lt,#editor a.fp{cursor:text}\n' +
     '#editor .lt-card:before{display:none!important}\n' +
-    '#editor .letter-wrapper{max-height:none;opacity:1;margin-top:12px;overflow:visible}\n' +
-    '#editor .letter-paper{transform:none}\n' +
+    '#editor details.retro-mail .letter-wrapper{display:block!important;position:static!important;max-height:none!important;' +
+    'opacity:1!important;margin:14px 0 0!important;overflow:visible!important;z-index:auto!important;cursor:text}\n' +
+    '#editor details.retro-mail .letter-wrapper:before{content:"信纸 · 直接在这儿改字";display:block;font:500 11px/1.6 system-ui,sans-serif;' +
+    'letter-spacing:.04em;color:#9a8663;margin:0 0 6px 2px;opacity:.9}\n' +
+    '#editor details.retro-mail .letter-paper{transform:none!important}\n' +
+    '#editor details.retro-mail .wax-seal,#editor details.retro-mail .click-hint{opacity:1!important}\n' +
+    '#editor summary.mail-trigger{cursor:text}\n' +
     '#editor .envelope{height:240px}\n';
   document.head.appendChild(st);
 
@@ -3472,6 +3479,7 @@ modal.addEventListener('click', function(e){ if(e.target === modal) closeModal()
 
 document.getElementById('btnApplySrc').addEventListener('click', function(){
   editor.innerHTML = srcArea.value;
+  fixRetroMail(editor);
   save(); closeModal(); toast('源码已应用');
 });
 function copyText(v, okMsg){
@@ -3515,7 +3523,7 @@ function attrsOf(n, tag){
   if(kc) s += ' class="' + kc + '"';
   var al = (n.getAttribute('align') || (n.style && n.style.textAlign) || '').toLowerCase();
   if(/^(P|H[1-6]|DIV)$/.test(tag) && (al === 'center' || al === 'right')) s += ' align="' + al + '"';
-  if(tag === 'DETAILS' && n.hasAttribute('open')) s += ' open';
+  if(tag === 'DETAILS' && n.hasAttribute('open') && !n.classList.contains('retro-mail')) s += ' open';
   if(tag === 'A'){
     ['href','name','id'].forEach(function(k){ var v = n.getAttribute(k); if(v) s += ' ' + k + '="' + attrEsc(v) + '"'; });
   }
@@ -4005,6 +4013,35 @@ function paintBrand(d){
   });
 }
 
+/* 复古信封：把信纸从 <summary> 里挪出来，挪到信封下面单独成一栏
+   这样信纸是普通段落、能直接编辑；页面上（AO3 / 预览）仍然是点信封才展开 */
+function fixRetroMail(root){
+  if(!root || !root.querySelectorAll) return;
+  [].slice.call(root.querySelectorAll('details.retro-mail')).forEach(function(d){
+    var sum = d.querySelector('summary');
+    if(!sum) return;
+    var wrap = sum.querySelector('.letter-wrapper');
+    if(wrap){
+      if(sum.nextSibling) d.insertBefore(wrap, sum.nextSibling);
+      else d.appendChild(wrap);
+    }
+    d.setAttribute('open','');
+    /* 老模板留在 </summary> 后面的空占位 div，一并清掉 */
+    [].slice.call(d.children).forEach(function(c){
+      if(c.tagName === 'DIV' && !c.className && !c.textContent.trim() && !c.children.length) c.parentNode.removeChild(c);
+    });
+  });
+}
+
+/* 编辑台里点信封不要收起/展开，避免信纸突然跳走 */
+editor && editor.addEventListener('click', function(e){
+  var s = e.target.closest && e.target.closest('summary.mail-trigger');
+  if(!s || !editor.contains(s)) return;
+  e.preventDefault();
+  var d = s.closest('details');
+  setTimeout(function(){ if(d) d.open = true; }, 0);
+});
+
 /* ============ 进出编辑台 ============ */
 function openDoc(id){
   var d = findDoc(id);
@@ -4015,6 +4052,7 @@ function openDoc(id){
   document.getElementById('brandTitle').textContent = '编辑台';
   paintBrand(d);
   editor.innerHTML = d.html || '<p><br></p>';
+  fixRetroMail(editor);
   loadMarks();
   notesLoad();
   setMode('edit');
@@ -4313,49 +4351,44 @@ function exportAo3Txt(){
   var body = toAo3();
   var skinRes = ao3SkinCss();
   var skin = skinRes.css;
-  var skinNote = Object.keys(skinRes.dropped).length
-    ? '（已自动去掉 AO3 不支持的效果：' + Object.keys(skinRes.dropped).join('、') + '，其余照常生效）'
-    : '';
+  var dropNames = [], dropSeen = {};
+  Object.keys(skinRes.dropped).forEach(function(k){
+    var n = k.replace(/^-webkit-/, '');
+    if(!dropSeen[n]){ dropSeen[n] = 1; dropNames.push(n); }
+  });
+  var skinNote = dropNames.length ? '（已去掉 AO3 不认的：' + dropNames.join('、') + '）' : '';
   var L = [];
   L.push('《' + title + '》');
   L.push('导出于 ' + new Date().toLocaleString('zh-CN'));
   L.push('');
-  L.push('##################################################');
-  L.push('#  发布说明（给帮忙发布的人也看得懂）');
-  L.push('##################################################');
+  L.push('—— 两段东西：第一部分是正文，第二部分是皮肤 CSS ——');
   L.push('');
-  L.push('【正文怎么贴】');
-  L.push('1. 打开 AO3：发新作品点 Post → New Work；改旧作品点作品页的 Edit。');
-  L.push('2. 找到正文输入框，右上角把 Rich Text 切成 HTML 模式。');
-  L.push('3. 把下面「第一部分」从 <p> 到最后一个标签，整段复制粘贴进去。');
-  L.push('4. 不要手动改尖括号，也不要在开头结尾加任何文字。');
+  L.push('【发正文】');
+  L.push('1. AO3 → Post → New Work（改旧文点 Edit），正文框右上角切到 HTML。');
+  L.push('2. 整段复制「第一部分」，粘进去，别改尖括号、别加前后缀。');
   L.push('');
-  L.push('【皮肤怎么贴（彩色字、黑条、渐糊、折叠这些效果要用它）】');
-  L.push('1. AO3 顶部 Dashboard → Skins → My Work Skins → Create Work Skin。');
-  L.push('2. 把下面「第二部分」整段粘进 CSS 框，起个名字（比如 Dokument），保存。');
-  L.push('3. 回到作品编辑页最下面，Work Skin 里选中刚建的这个皮肤，再保存。');
-  L.push('4. 皮肤建一次就够，以后每篇只要选中它。');
+  L.push('【装皮肤（彩色字、渐糊、折叠都要它）】');
+  L.push('3. Dashboard → Skins → My Work Skins → Create Work Skin，把「第二部分」粘进 CSS 框，保存。');
+  L.push('4. 回到作品编辑页最下面，Work Skin 选它，保存。建一次就够，以后每篇只选一次。');
   L.push('');
-  L.push('【常见问题】');
-  L.push('· 看到一堆 <span class="c-purple"> 这样的字：正文框还在 Rich Text 模式，切回 HTML 再贴。');
-  L.push('· 字是黑的、效果没了：Work Skin 没选中，或者皮肤没保存成功。');
-  L.push('· 皮肤保存报错：说明某条 CSS 不被 AO3 接受，删掉报错行再存。');
+  L.push('【卡住时】正文里看见 <span class=…> → 还在 Rich Text；字全黑 → 皮肤没选中；皮肤存不下 → 删报错那行。');
   L.push('');
   L.push('');
   L.push('==================================================');
-  L.push('第一部分 · 正文代码（粘到 AO3 正文框的 HTML 模式）');
+  L.push('第一部分 · 正文（粘进正文框的 HTML 模式）');
   L.push('==================================================');
   L.push('');
   L.push(body);
   L.push('');
   L.push('');
   L.push('==================================================');
-  L.push('第二部分 · 作品皮肤 CSS（粘到 AO3 的 Work Skin，建一次就够）' + skinNote);
+  L.push('第二部分 · 皮肤 CSS（粘进 Work Skin，建一次就够）');
+  if(skinNote) L.push(skinNote);
   L.push('==================================================');
   L.push('');
   L.push(skin);
   L.push('');
-  L.push('--------------------------- 文件结束 ---------------------------');
+  L.push('—— 完 ——');
   var txt = L.join('\n');
   var blob = new Blob([txt], {type:'text/plain;charset=utf-8'});
   var url = URL.createObjectURL(blob);
@@ -4364,7 +4397,7 @@ function exportAo3Txt(){
   a.download = title.replace(/[\\/:*?"<>|]/g, '_') + '.txt';
   document.body.appendChild(a); a.click(); a.remove();
   setTimeout(function(){ URL.revokeObjectURL(url); }, 1500);
-  toast('已导出《' + title + '》.txt：正文 + 皮肤 + 发布说明都在里面');
+  toast('已导出《' + title + '》.txt');
 }
 
 /* ---- 整篇导出图片：15 行一张，点开才显形的特效一律展开 ---- */
