@@ -2544,13 +2544,12 @@ var SKIN_DEF = {
         '<div class="envelope-text address">To:<br>My Dearest Reader<br>brickfied 33</div>' +
         '<div class="click-hint">[ Click to Open ]</div>' +
       '</div>' +
-    '</summary>' +
-    '<div class="letter-wrapper"><div class="letter-paper">' +
+      '<div class="letter-wrapper"><div class="letter-paper">' +
         '<p>我的夜莺：</p><p>这一次，你有梦到我吗？</p>' +
         '<p>希望你能记得我。</p><p>我会永远爱你。</p>' +
         '<p><br>爱你的，<br>仰慕者</p>' +
       '</div></div>' +
-    '</details>' }
+    '</summary></details>' }
 };
 
 /* 行内黑条：直接包一个行内 span，粘在句子中间，不换行、不留空块 */
@@ -4023,12 +4022,8 @@ function fixRetroMail(root){
   [].slice.call(root.querySelectorAll('details.retro-mail')).forEach(function(d){
     var sum = d.querySelector('summary');
     if(!sum) return;
-    var wrap = sum.querySelector('.letter-wrapper');
-    if(wrap){
-      if(sum.nextSibling) d.insertBefore(wrap, sum.nextSibling);
-      else d.appendChild(wrap);
-    }
-    d.setAttribute('open','');
+    var wrap = d.querySelector('.letter-wrapper');
+    if(wrap && !sum.contains(wrap)) sum.appendChild(wrap);
     /* 老模板留在 </summary> 后面的空占位 div，一并清掉 */
     [].slice.call(d.children).forEach(function(c){
       if(c.tagName === 'DIV' && !c.className && !c.textContent.trim() && !c.children.length) c.parentNode.removeChild(c);
@@ -4042,7 +4037,7 @@ editor && editor.addEventListener('click', function(e){
   if(!s || !editor.contains(s)) return;
   e.preventDefault();
   var d = s.closest('details');
-  setTimeout(function(){ if(d) d.open = true; }, 0);
+  setTimeout(function(){ if(d) d.open = false; }, 0);
 });
 
 /* ============ 进出编辑台 ============ */
